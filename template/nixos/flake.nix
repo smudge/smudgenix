@@ -41,6 +41,9 @@
             };
             hiDPI = false;
             gaming = false;
+            # Dual-booting Windows (lists it in GRUB, keeps the clock in
+            # local time, and boots whichever OS booted last):
+            # windowsCompat = true;
             desktop = {
               # niri (scrollable tiling) with the Noctalia shell; turn off for
               # a machine without a desktop:
