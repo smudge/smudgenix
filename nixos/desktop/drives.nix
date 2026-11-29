@@ -14,6 +14,15 @@ lib.mkIf config.smudgenix.desktop.niri.enable {
   # (Also turns on UDisks.)
   services.gvfs.enable = true;
 
+  # Servers that advertise themselves over mDNS/DNS-SD (most NASes, printers,
+  # Macs) listed under Network, and their `name.local` addresses resolved.
+  # Opens UDP 5353 for Avahi.
+  services.avahi = {
+    enable = true;
+    nssmdns4 = true;
+    openFirewall = true;
+  };
+
   boot.kernelModules = lib.mkIf (!config.networking.nftables.enable) [ "nf_conntrack_netbios_ns" ];
   networking.firewall = lib.mkIf (!config.networking.nftables.enable) {
     extraCommands = ''
