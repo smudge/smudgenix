@@ -12,6 +12,7 @@ in
   imports = [
     ./apps.nix
     ./binds.nix
+    ./drives.nix
     ./firefox.nix
     ./leader.nix
     ./niri.nix
