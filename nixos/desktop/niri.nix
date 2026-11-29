@@ -89,6 +89,15 @@ let
         default-window-height { proportion 0.7; }
     }
 
+    ${lib.optionalString config.smudgenix.gaming ''
+      // Games ask for variable refresh rate, which applies on outputs that
+      // turn it on (per host: `output "DP-1" { variable-refresh-rate on-demand=true; }`).
+      window-rule {
+          match app-id=r#"^steam_app_"#
+          match app-id=r#"^gamescope$"#
+          variable-refresh-rate true
+      }
+    ''}
     ${kdl.binds (lib.filterAttrs (_: v: v != null) desktop.binds)}
     ${cfg.extraConfig}
 
