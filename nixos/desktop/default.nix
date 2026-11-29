@@ -72,6 +72,9 @@ in
         font-name = "${theme.fonts.sans.name} 11";
         document-font-name = "${theme.fonts.sans.name} 11";
         monospace-font-name = "${theme.fonts.mono.name} 11";
+        # niri's cursor (./niri.nix), for apps that draw their own.
+        cursor-theme = "Adwaita";
+        cursor-size = lib.gvariant.mkInt32 24;
       };
     }];
 
