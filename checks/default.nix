@@ -1,6 +1,6 @@
 # Builds an example host and home from the templates' shape, so a broken push
 # fails `nix flake check` instead of a machine's next daily update. And tests
-# smx ai's normalizer.
+# smx ai's normalizer, OpenCode's plugins, and dev shells (`use devshell`).
 { self, nixpkgs }:
 
 let

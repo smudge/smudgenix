@@ -175,8 +175,8 @@ nix-direnv caches each one until its version files, or your home's
 - **Ruby**: `ruby` with no version file is nixpkgs' `ruby`. A version (`@3.4`,
   or `3.4` / `3.1.5` in `.ruby-version` or `.tool-versions`) is nixpkgs'
   `ruby_3_4` if it has that minor (or that exact patch), and otherwise comes
-  from [nixpkgs-ruby](https://github.com/bobvanderlinden/nixpkgs-ruby) (2.4
-  onwards), with the nixpkgs it was built with, for the whole shell, so
+  from [nixpkgs-ruby](https://github.com/bobvanderlinden/nixpkgs-ruby) (2.1
+  onwards; `smx env` lists them), with the nixpkgs it was built with, for the whole shell, so
   native gems compile against matching libraries. Those not in a binary cache
   build from source the first time. Gems are shared per Ruby build, in
   `~/.local/share/devshells/gems/`; if a native one breaks after an update,
