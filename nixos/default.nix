@@ -16,6 +16,7 @@ let
       ./connectivity.nix
       ./audio.nix
       ./display.nix
+      ./nvidia.nix
       ./inputs.nix
       ./desktop
       ./ai.nix

@@ -253,7 +253,7 @@ in
     # cursor, so on NVIDIA it draws its own. (niri's own cursor is fine.)
     services.greetd.settings.default_session.command = let
       greeter = config.services.displayManager.noctalia-greeter;
-    in lib.mkIf (lib.elem "nvidia" config.services.xserver.videoDrivers) (lib.concatStringsSep " " [
+    in lib.mkIf config.hardware.nvidia.enabled (lib.concatStringsSep " " [
       "${pkgs.coreutils}/bin/env WLR_NO_HARDWARE_CURSORS=1"
       (lib.getExe' greeter.package "noctalia-greeter-session")
       (lib.escapeShellArgs greeter.extraArgs)
