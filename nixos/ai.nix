@@ -12,17 +12,20 @@ let
   unwrapped = lib.getExe opencode.unwrapped;
   stateFile = ''"''${XDG_STATE_HOME:-$HOME/.local/state}/opencode/service.json"'';
 
-  # Over each user's own config. (A session's shell commands get its client's
-  # environment, not the server's, so the plugin unsets the same there.)
-  opencodeConfig = pkgs.writeText "opencode.json" (builtins.toJSON {
-    plugins = [{
-      package = "${../ai/opencode-plugins/smudgenix}";
+  # Over each user's own config: smudgenix.ai.plugins, and smudgenix's own
+  # plugin. (A session's shell commands get its client's environment, not the
+  # server's, so that one unsets the same there.)
+  opencodeConfig = import ../ai/opencode-config.nix {
+    inherit pkgs;
+    inherit (cfg) plugins;
+    extra = [{
+      package = "smudgenix";
       options = {
         inherit (cfg.server) unsetEnvironment;
         sandbox = if cfg.sandbox.enable then lib.getExe smx-ai-sandbox else null;
       };
     }];
-  });
+  };
 
   # The shell agents' commands run in (see ../ai/sandbox.sh).
   smx-ai-sandbox = pkgs.writeShellApplication {
@@ -71,6 +74,8 @@ let
   '';
 in
 {
+  imports = [ ../ai/opencode-options.nix ];
+
   options.smudgenix.ai = {
     enable = lib.mkEnableOption "AI agents (OpenCode), with a server per user" // { default = true; };
     notify = lib.mkOption {
