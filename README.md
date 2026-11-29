@@ -46,6 +46,19 @@ media, brightness, network), and the rest beside them.
 Folders open in Luciole, Noctalia's file manager, which also picks files for
 other apps (`smudgenix.apps`).
 
+An NVIDIA GPU is a nixos-hardware module in the host flake
+(`common-gpu-nvidia-nonprime` on a desktop, `common-gpu-nvidia` for a
+laptop's PRIME offload; see the template). Hosts with one then default to
+NVIDIA's open kernel modules (drivers older than 590 keep the proprietary
+ones), keep video memory across suspend, decode video in Firefox, and spare
+niri the driver's extra video memory. Other hosts get none of it.
+
+`smudgenix.gaming` installs Steam, with GE-Proton, Steam Input for X11 games
+on Wayland, gamemode, gamescope, MangoHud and ntsync; games turn on variable
+refresh rate where an output allows it
+(`output "<name>" { variable-refresh-rate on-demand=true; }`, in
+`desktop.niri.extraConfig`).
+
 ## Userland only (any Nix-enabled home)
 
 On macOS, another distro, or anywhere without sudo, use just the home-manager
