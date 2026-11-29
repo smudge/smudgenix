@@ -16,7 +16,7 @@ let
   # environment, not the server's, so the plugin unsets the same there.)
   opencodeConfig = pkgs.writeText "opencode.json" (builtins.toJSON {
     plugins = [{
-      package = "${../ai/opencode-plugin}";
+      package = "${../ai/opencode-plugins/smudgenix}";
       options = {
         inherit (cfg.server) unsetEnvironment;
         sandbox = if cfg.sandbox.enable then lib.getExe smx-ai-sandbox else null;

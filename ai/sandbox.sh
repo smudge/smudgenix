@@ -1,5 +1,5 @@
 # smx-ai-sandbox: the shell agents' commands run in. (smudgenix's OpenCode
-# plugin makes it theirs; see ../nixos/ai.nix and ./opencode-plugin.) Run as
+# plugin makes it theirs; see ../nixos/ai.nix and ./opencode-plugins/smudgenix.) Run as
 # `smx-ai-sandbox -c <command>`, it runs the command in the real shell
 # ($SMX_AI_SHELL) inside bubblewrap, where:
 #
