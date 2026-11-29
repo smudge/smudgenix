@@ -19,9 +19,17 @@ in
     enableCompletion = true;
     shellAliases = {
       ls = "eza";
+      la = "eza -lagh --git";
+      lt = "eza -T --git-ignore";
       cat = "bat --paging=never --style=plain";
       du = "ncdu --color dark -rr -x --exclude .git --exclude node_modules";
     };
+    # `gap <pattern>`: stage only the changed hunks that match a pattern.
+    initExtra = ''
+      gap() {
+        git diff -U1 | ${pkgs.patchutils}/bin/grepdiff "$1" --output-matching=hunk | git apply --cached
+      }
+    '';
     # (Terminals start in tmux; see ./tmux.nix.)
   };
 }
