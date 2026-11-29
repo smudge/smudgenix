@@ -1,8 +1,9 @@
 { pkgs, lib, ... }:
 
 {
-  # Use latest Linux kernel:
-  boot.kernelPackages = pkgs.linuxPackages_latest;
+  # Use latest Linux kernel (a host can pin another, e.g. one its
+  # out-of-tree drivers support):
+  boot.kernelPackages = lib.mkDefault pkgs.linuxPackages_latest;
 
   # Allow unfree packages and firmware (e.g. GPU, wifi & bluetooth blobs):
   nixpkgs.config.allowUnfree = true;
