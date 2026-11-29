@@ -36,6 +36,10 @@ in
         # Opinionated defaults (override any of them per-home).
         init.defaultBranch = "main";
         alias.lg = "log --color --graph --pretty=format:'%Cred%h%Creset -%C(yellow)%d%Creset %s %Cgreen(%cr) %C(bold blue)<%an>%Creset' --abbrev-commit";
+        # Delete local branches already merged into the default branch
+        # (origin's, else init.defaultBranch), other than it and the
+        # current one.
+        alias.cleanup = ''!f() { b=$(git symbolic-ref --quiet --short refs/remotes/origin/HEAD 2>/dev/null); b=''${b#origin/}; b=''${b:-$(git config init.defaultBranch || echo main)}; git branch --merged "$b" --format='%(refname:short)' | grep -vxF -e "$b" -e "$(git branch --show-current)" | xargs -r git branch -d; }; f'';
         push.autoSetupRemote = true;
         fetch.prune = true;
         pull.rebase = true;
