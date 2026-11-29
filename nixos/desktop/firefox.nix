@@ -25,8 +25,19 @@ let
   );
 
   pref = value: { Value = value; Status = "default"; };
+
+  # Video decoding on an NVIDIA GPU, through nvidia-vaapi-driver (see
+  # ../nvidia.nix), which Firefox blocks unless forced.
+  nv = config.hardware.nvidia;
+  nvidiaDecode = nv.enabled && nv.videoAcceleration
+    && !(nv.prime.offload.enable || nv.prime.sync.enable || nv.prime.reverseSync.enable);
 in
 lib.mkIf (desktop.niri.enable && isFirefox) {
+  # The driver opens the GPU's device files from Firefox's decoder (RDD)
+  # process, which its sandbox doesn't allow; so that process runs without
+  # it. (Content processes, which run sites' code, stay sandboxed.)
+  environment.sessionVariables = lib.mkIf nvidiaDecode { MOZ_DISABLE_RDD_SANDBOX = "1"; };
+
   environment.etc."firefox/policies/policies.json".source =
     (pkgs.formats.json { }).generate "firefox-policies.json" {
       policies = {
@@ -65,7 +76,7 @@ lib.mkIf (desktop.niri.enable && isFirefox) {
           install_url = "https://addons.mozilla.org/firefox/downloads/latest/pywalfox/latest.xpi";
         };
 
-        Preferences = lib.mapAttrs (_: pref) {
+        Preferences = lib.mapAttrs (_: pref) ({
           # Layout: tabs down the side, no bookmarks bar, and pick up where
           # you left off.
           "sidebar.revamp" = true;
@@ -74,7 +85,9 @@ lib.mkIf (desktop.niri.enable && isFirefox) {
           "browser.startup.page" = 3;
           # Quiet: no trending searches in the address bar.
           "browser.urlbar.suggest.trending" = false;
-        };
+        } // lib.optionalAttrs nvidiaDecode {
+          "media.hardware-video-decoding.force-enabled" = true;
+        });
       };
     };
 
