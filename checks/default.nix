@@ -1,28 +1,51 @@
 # Builds an example host and home from the templates' shape, so a broken push
 # fails `nix flake check` instead of a machine's next daily update. And tests
-# smx ai's normalizer, OpenCode's plugins, and dev shells (`use devshell`).
+# smx ai's normalizer, OpenCode's plugins, dev shells (`use devshell`), and
+# an NVIDIA gaming desktop's config.
 { self, nixpkgs }:
 
 let
   system = "x86_64-linux";
   pkgs = nixpkgs.legacyPackages.${system};
 
+  example = {
+    nixpkgs.hostPlatform = system;
+    fileSystems."/" = { device = "/dev/disk/by-label/nixos"; fsType = "ext4"; };
+    networking.hostName = "example";
+    system.stateVersion = "26.11";
+    smudgenix.desktop.niri.enable = true;
+    smudgenix.user = {
+      name = "example";
+      git = { name = "Example"; email = "example@example.com"; };
+    };
+  };
+
   host = self.lib.mkSystem {
     settings = ./smudgenix.toml;
-    modules = [
-      ({ ... }: {
-        nixpkgs.hostPlatform = system;
-        fileSystems."/" = { device = "/dev/disk/by-label/nixos"; fsType = "ext4"; };
-        networking.hostName = "example";
-        system.stateVersion = "26.11";
-        smudgenix.desktop.niri.enable = true;
-        smudgenix.user = {
-          name = "example";
-          git = { name = "Example"; email = "example@example.com"; };
-        };
-      })
-    ];
+    modules = [ example ];
   };
+
+  # A gaming desktop with an NVIDIA GPU: evaluated (not built), so a kernel
+  # its driver doesn't support yet fails here, not in a host's update. And
+  # smudgenix's NVIDIA defaults apply to it, and not to the example host.
+  nvidiaHost = self.lib.mkSystem {
+    modules = [ example self.hardware.nixosModules.common-gpu-nvidia-nonprime { smudgenix.gaming = true; } ];
+  };
+  nvidia = let
+    c = nvidiaHost.config;
+    expect = cond: msg: lib.assertMsg cond "nvidia check: ${msg}";
+    inherit (nixpkgs) lib;
+  in
+    assert expect c.hardware.nvidia.open "the open kernel modules";
+    assert expect c.hardware.nvidia.powerManagement.kernelSuspendNotifier "the kernel's suspend notifier";
+    assert expect (c.hardware.nvidia.moduleParams.nvidia.NVreg_PreserveVideoMemoryAllocations or 0 == 1) "VRAM kept across suspend";
+    assert expect (c.environment.etc ? "nvidia/nvidia-application-profiles-rc.d/50-niri.json") "niri's VRAM profile";
+    assert expect (c.environment.sessionVariables.LIBVA_DRIVER_NAME or null == "nvidia") "VA-API's driver";
+    assert expect (!host.config.hardware.nvidia.enabled
+      && !(host.config.environment.sessionVariables ? LIBVA_DRIVER_NAME)) "nothing NVIDIA on a host without it";
+    pkgs.runCommand "nvidia-host" {
+      drv = builtins.unsafeDiscardStringContext c.system.build.toplevel.drvPath;
+    } "touch $out";
 
   home = self.lib.mkHome {
     username = "example";
@@ -100,6 +123,6 @@ in
   ${system} = {
     host = host.config.system.build.toplevel;
     home = home.activationPackage;
-    inherit ai plugins devshells;
+    inherit ai plugins devshells nvidia;
   };
 }
