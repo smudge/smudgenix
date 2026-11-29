@@ -8,7 +8,7 @@
 
 let
   cfg = config.smudgenix.ai;
-  opencode = import ../ai/opencode.nix pkgs;
+  opencode = import ../ai/opencode.nix { inherit pkgs; config = opencodeConfig; };
   unwrapped = lib.getExe opencode.unwrapped;
   stateFile = ''"''${XDG_STATE_HOME:-$HOME/.local/state}/opencode/service.json"'';
 

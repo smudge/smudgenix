@@ -1,7 +1,9 @@
 # opencode, using the server of the `opencode` user service (see
 # ../nixos/ai.nix), where there is one: otherwise, opencode starts its own,
 # with this terminal's environment (and so with its access to the desktop),
-# for every agent it runs. Elsewhere, it's just opencode.
+# for every agent it runs. Elsewhere, it's just opencode. Its own servers run
+# with smudgenix's config, $config (its plugins; see ./opencode-config.nix),
+# over the user's, as the service does.
 #
 #   opencode service start|stop|restart   the service (and any other server)
 
@@ -9,13 +11,19 @@ unit=opencode.service
 
 ctl() { command systemctl --user "$@"; }
 
-if ! command -v systemctl >/dev/null || ! ctl cat "$unit" &>/dev/null; then
+# opencode, with a server of its own.
+own() {
+  export OPENCODE_CONFIG="${OPENCODE_CONFIG:-$config}"
   exec "$opencode" "$@"
+}
+
+if ! command -v systemctl >/dev/null || ! ctl cat "$unit" &>/dev/null; then
+  own "$@"
 fi
 
 # Explicitly a server of its own.
 for arg in "$@"; do
-  case "$arg" in --standalone | --server | --server=*) exec "$opencode" "$@" ;; esac
+  case "$arg" in --standalone | --server | --server=*) own "$@" ;; esac
 done
 
 start() {
@@ -35,7 +43,7 @@ stop() {
 }
 
 case "${1:-}" in
-  serve) exec "$opencode" "$@" ;;
+  serve) own "$@" ;;
   service)
     case "${2:-}" in
       start) start; exit ;;
@@ -46,5 +54,7 @@ case "${1:-}" in
     ;;
 esac
 
-start || true
+# (If the service didn't start, opencode uses whatever server is running, or
+# starts its own.)
+start || own "$@"
 exec "$opencode" "$@"
