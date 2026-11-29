@@ -248,6 +248,16 @@ in
       # fallback.
       cursorTheme = { package = pkgs.adwaita-icon-theme; name = "Adwaita"; };
     };
+
+    # The greeter's (wlroots) compositor can't draw NVIDIA's hardware
+    # cursor, so on NVIDIA it draws its own. (niri's own cursor is fine.)
+    services.greetd.settings.default_session.command = let
+      greeter = config.services.displayManager.noctalia-greeter;
+    in lib.mkIf (lib.elem "nvidia" config.services.xserver.videoDrivers) (lib.concatStringsSep " " [
+      "${pkgs.coreutils}/bin/env WLR_NO_HARDWARE_CURSORS=1"
+      (lib.getExe' greeter.package "noctalia-greeter-session")
+      (lib.escapeShellArgs greeter.extraArgs)
+    ]);
   })
 
   (lib.mkIf cfg.enable {
