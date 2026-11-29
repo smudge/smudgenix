@@ -46,11 +46,27 @@ let
     done
     touch $out
   '';
+
+  # OpenCode's plugins parse, and their imports resolve (bar OpenCode's own),
+  # from the store, as the example host's config has them.
+  plugins = pkgs.runCommand "smudgenix-opencode-plugins" { nativeBuildInputs = [ pkgs.nodejs pkgs.jq ]; } ''
+    config=${host.config.systemd.user.services.opencode.environment.OPENCODE_CONFIG}
+    jq -r '.plugins[].package' "$config" | while read -r dir; do
+      for f in "$dir"/*.js; do
+        echo "$f"
+        node --check "$f"
+        { grep -o '^import .* from "\.\.\?/[^"]*"' "$f" || true; } | sed 's/.*from "\(.*\)"/\1/' | while read -r dep; do
+          [ -f "$dir/$dep" ] || { echo "$f: missing $dep" >&2; exit 1; }
+        done
+      done
+    done
+    touch $out
+  '';
 in
 {
   ${system} = {
     host = host.config.system.build.toplevel;
     home = home.activationPackage;
-    inherit ai;
+    inherit ai plugins;
   };
 }
