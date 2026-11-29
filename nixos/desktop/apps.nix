@@ -21,6 +21,9 @@ let
 
   apps = { inherit (cfg) browser terminal fileManager imageViewer pdfViewer; };
 
+  # (Not in nixpkgs yet: ./luciole.nix.)
+  luciole = pkgs.callPackage ./luciole.nix { };
+
   # How terminals whose desktop entry doesn't say so take an app-id, so
   # `xdg-terminal-exec --app-id=…` sets one (niri's window rules match on it:
   # the file picker's, and smx ai's sessions'). Added to a copy of the entry,
@@ -42,7 +45,12 @@ in
   options.smudgenix.apps = {
     browser = lib.mkPackageOption pkgs "firefox" { };
     terminal = lib.mkPackageOption pkgs "alacritty" { };
-    fileManager = lib.mkPackageOption pkgs "yazi" { };
+    fileManager = lib.mkOption {
+      type = lib.types.package;
+      default = luciole;
+      defaultText = lib.literalMD "Luciole (Noctalia's file manager)";
+      description = "The file manager.";
+    };
     imageViewer = lib.mkPackageOption pkgs "imv" { };
     pdfViewer = lib.mkOption {
       type = lib.types.package;
@@ -52,11 +60,11 @@ in
     };
 
     filePicker = lib.mkOption {
-      type = lib.types.enum [ "yazi" "gtk" ];
-      default = "yazi";
+      type = lib.types.enum [ "luciole" "yazi" "gtk" ];
+      default = "luciole";
       description = ''
         The file chooser apps use in tiling sessions (via the desktop portal):
-        yazi in a terminal, or GTK's dialog.
+        Luciole's, yazi in a terminal, or GTK's dialog.
       '';
     };
 
@@ -83,6 +91,7 @@ in
 
     smudgenix.apps.desktopEntries = lib.mapAttrs (_: lib.mkDefault) {
       alacritty = "Alacritty.desktop";
+      luciole = "dev.noctalia.luciole.desktop";
       eog = "org.gnome.eog.desktop";
       ghostty = "com.mitchellh.ghostty.desktop";
       loupe = "org.gnome.Loupe.desktop";
@@ -93,6 +102,15 @@ in
     environment.systemPackages = lib.unique (builtins.attrValues apps)
       ++ lib.optional (appIdArgs ? ${lib.getName cfg.terminal}) terminalWithAppId;
     system.checks = [ checkEntries ];
+
+    # Luciole in the smudge palette, as the bar's: Noctalia writes its
+    # ~/.config/luciole/colors.toml, as it renders the theme.
+    smudgenix.desktop.noctalia.settings.theme.templates = lib.mkIf
+      (lib.getName cfg.fileManager == "luciole" || cfg.filePicker == "luciole")
+      (lib.mapAttrs (_: lib.mkDefault) {
+        enable_builtin_templates = true;
+        builtin_ids = [ "luciole" ];
+      });
 
     # Default apps by file type. (Hosts can override any one of them.)
     xdg.mime.defaultApplications =

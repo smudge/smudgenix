@@ -43,6 +43,8 @@ holding and its shortcuts show, until you let go (`smudgenix.desktop.leader`).
 Super+Shift+/ shows them too, with the bar's icons by those that open it.
 Super and the F-row open the bar's pages, by the icon on the key (volume,
 media, brightness, network), and the rest beside them.
+Folders open in Luciole, Noctalia's file manager, which also picks files for
+other apps (`smudgenix.apps`).
 
 ## Userland only (any Nix-enabled home)
 

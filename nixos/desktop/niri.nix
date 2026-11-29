@@ -75,6 +75,7 @@ let
 
     window-rule {
         match app-id=r#"^${lib.escapeRegex filePickerId}$"#
+        match app-id=r#"^dev\.noctalia\.luciole-chooser$"#
         open-floating true
         default-column-width { proportion 0.6; }
         default-window-height { proportion 0.7; }
@@ -125,15 +126,25 @@ in
 
   })
 
-  (lib.mkIf (cfg.enable && apps.filePicker == "yazi") {
-    # Choose files with yazi, in a (floating) terminal. GTK apps & Firefox
-    # only ask the portal when GTK_USE_PORTAL is set, so set it for niri
-    # sessions (niri-session passes the login shell's environment on).
-    xdg.portal.extraPortals = [ pkgs.xdg-desktop-portal-termfilechooser ];
-    xdg.portal.config.niri."org.freedesktop.impl.portal.FileChooser" = lib.mkForce "termfilechooser";
+  (lib.mkIf (cfg.enable && apps.filePicker != "gtk") {
+    # GTK apps & Firefox only ask the portal for files (so not GTK's own
+    # dialog) when GTK_USE_PORTAL is set, so set it for niri sessions
+    # (niri-session passes the login shell's environment on).
     environment.extraInit = ''
       if [ "''${XDG_CURRENT_DESKTOP:-}" = niri ]; then export GTK_USE_PORTAL=1; fi
     '';
+  })
+
+  (lib.mkIf (cfg.enable && apps.filePicker == "luciole") {
+    # Choose files with Luciole (./luciole.nix), as the file manager is.
+    xdg.portal.extraPortals = [ (pkgs.callPackage ./luciole.nix { }) ];
+    xdg.portal.config.niri."org.freedesktop.impl.portal.FileChooser" = lib.mkForce "luciole";
+  })
+
+  (lib.mkIf (cfg.enable && apps.filePicker == "yazi") {
+    # Choose files with yazi, in a (floating) terminal.
+    xdg.portal.extraPortals = [ pkgs.xdg-desktop-portal-termfilechooser ];
+    xdg.portal.config.niri."org.freedesktop.impl.portal.FileChooser" = lib.mkForce "termfilechooser";
     systemd.user.services.xdg-desktop-portal-termfilechooser = {
       path = [ pkgs.yazi pkgs.xdg-terminal-exec apps.terminal ];
       environment.TERMCMD =

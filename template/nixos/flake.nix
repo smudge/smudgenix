@@ -54,10 +54,10 @@
             # apps = {
             #   browser = pkgs.firefox;
             #   terminal = pkgs.alacritty;
-            #   fileManager = pkgs.yazi; # e.g. pkgs.nemo for a graphical one
+            #   fileManager = pkgs.yazi; # in the terminal (default: Luciole)
             #   imageViewer = pkgs.imv;
             #   pdfViewer = pkgs.papers; # default: the browser
-            #   filePicker = "gtk"; # in niri (default: "yazi")
+            #   filePicker = "yazi"; # in niri (default: "luciole"; or "gtk")
             # };
             # Daily auto-update time, in `time.timeZone` (or any systemd
             # calendar spec via `autoUpdate.dates`):
