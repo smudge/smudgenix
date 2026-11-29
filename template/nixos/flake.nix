@@ -24,6 +24,12 @@
       modules = [
         ./hardware-configuration.nix
         # nixos.hardware.nixosModules.<YOUR NIXOS HARDWARE TYPE>
+        # An NVIDIA GPU, on a desktop (smudgenix then defaults it to the open
+        # kernel modules, VRAM kept across suspend, and video decoding):
+        # nixos.hardware.nixosModules.common-gpu-nvidia-nonprime
+        # Or on a laptop, alongside its integrated GPU (PRIME offload; set
+        # its bus IDs below):
+        # nixos.hardware.nixosModules.common-gpu-nvidia
         ({ config, pkgs, ... }: {
           networking.hostName = hostname;
           time.timeZone = "UTC";
@@ -70,6 +76,18 @@
           };
 
           # Host-specific overrides & additions go here.
+
+          # NVIDIA laptops: the GPUs' bus IDs (`lspci -D | grep -E 'VGA|3D'`,
+          # written as "PCI:<bus>:<device>:<function>", in decimal):
+          # hardware.nvidia.prime = { intelBusId = "PCI:0:2:0"; nvidiaBusId = "PCI:1:0:0"; };
+          # NVIDIA's driver branch (default "stable"; or e.g. "beta", or
+          # "legacy_580" for GTX 9xx and 10xx cards):
+          # hardware.nvidia.branch = "beta";
+          # Variable refresh rate, on outputs that support it (`niri msg
+          # outputs`), for games (smudgenix.gaming) to use:
+          # smudgenix.desktop.niri.extraConfig = ''
+          #   output "DP-1" { variable-refresh-rate on-demand=true; }
+          # '';
         })
       ];
     };
