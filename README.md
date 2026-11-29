@@ -100,6 +100,13 @@ credentials need it), so take care what you let agents read. Edits and
 writes that go through OpenCode's own tools, not a shell, aren't sandboxed:
 its permission rules govern those.
 
+OpenCode's servers (the service, and any `opencode` starts itself, on the OS
+or in a home) also run smudgenix's other plugins, over your own config:
+idle-compact, which compacts sessions while you're away from them, and
+compaction-router, which picks the model that writes each summary by rule
+(see their READMEs, in `ai/opencode-plugins`). Each one is
+`smudgenix.ai.plugins.<name>.enable`, with its options in `.options`.
+
 On the desktop, the bar's agents capsule is grey unless an agent needs you
 or is at work, and you're only interrupted (a notification) when one needs
 you or fails. Mod+A (or a click on it) is a launcher: your active projects, those with
