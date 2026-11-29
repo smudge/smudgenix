@@ -49,8 +49,9 @@ in
         rerere.enabled = true;
       };
 
-      # `nix build` output links, and (on macOS) Finder metadata.
-      ignores = [ "/result" "/result-*" ]
+      # `nix build` output links, vim swap files, and (on macOS) Finder
+      # metadata.
+      ignores = [ "/result" "/result-*" "*.swp" ]
         ++ lib.optional pkgs.stdenv.hostPlatform.isDarwin ".DS_Store";
     };
   };
