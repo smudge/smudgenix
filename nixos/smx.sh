@@ -1,4 +1,5 @@
-# smx: the smudgenix command. (Packaged by ./smx.nix, which sets $system.)
+# smx: the smudgenix command. (Packaged by ./smx.nix, which sets its paths and
+# colors.)
 #
 # `smx …` works on your home (~/.config/home-manager), and never needs root.
 # `smx os …` works on the OS (/etc/nixos), shared by every user, and asks for
@@ -10,7 +11,6 @@ home_state="${XDG_STATE_HOME:-$HOME/.local/state}/smudgenix"
 os_flake=/etc/nixos
 os_profile=/nix/var/nix/profiles/system
 os_state=/var/lib/smudgenix
-devshells="${SMX_DEVSHELLS:-$HOME/.config/devshells}"
 
 args=("$@")
 
@@ -226,9 +226,10 @@ Tools:
   clean [<days>d]         Delete your generations older than that (14d), and
                           then what nothing uses any more
   env [<tool>[@<ver>]...] [-f]
-                          Write a .envrc for a dev shell from $(tildify "$devshells"),
-                          e.g. "ruby postgres" (Ruby from .ruby-version) or
-                          "ruby@3.3", or list the named ones
+                          Write a .envrc for this project's dev shell, from
+                          your home's tools and nixpkgs, e.g. "ruby postgres"
+                          (Ruby from .ruby-version) or "ruby@3.3", or list
+                          the tools
   help                    Show this help
 
 Options:
@@ -1052,16 +1053,19 @@ clean() {
   fi
 }
 
-list_shells() {
-  nix eval --json "path:$devshells#devShells.$system" --apply builtins.attrNames | jq -r '.[]'
+# The names of your home's dev shell tools (smudgenix.devshells), one per line.
+devshell_tools() {
+  nix eval --json "path:$home_flake#$(config_attr home).config.smudgenix.devshells.toolNames" \
+    | jq -r '.[]'
 }
 
 # `smx env ruby@3.3 postgres` writes `.envrc: use devshell ruby@3.3 postgres`.
-# `use devshell` comes from $devshells/direnvrc (which smudgenix's direnv
-# sources); it reads version files like .ruby-version each time it loads,
-# unless the version is pinned with @.
+# `use devshell` comes from smudgenix's direnvrc (../nix/devshells, which
+# your home's direnv sources), and builds the shell from your home flake. It
+# reads version files like .ruby-version each time it loads, unless the
+# version is pinned with @.
 env_shell() {
-  local force="" specs=() arg err versions
+  local force="" specs=() arg err versions tools
   for arg in "$@"; do
     case "$arg" in
       -f) force=1 ;;
@@ -1069,29 +1073,42 @@ env_shell() {
       *) specs+=("$arg") ;;
     esac
   done
+  [ -f "$home_flake/flake.nix" ] || die "no home flake at $(tildify "$home_flake")"
+  # shellcheck source=/dev/null
+  source "$devshells_rc"
   if [ ${#specs[@]} -eq 0 ]; then
-    echo "Shells in $(tildify "$devshells"):"
-    list_shells | sed 's/^/  /'
-    echo "Or combine tools and nixpkgs packages, e.g.: smx env ruby@3.3 postgres"
+    tools=$(devshell_tools) || die "can't read your home's dev shell tools"
+    echo "Tools (smudgenix.devshells.tools adds your own):"
+    # (Versioned ones once each, with their versions.)
+    grep -v -- '-[0-9][0-9_]*$' <<<"$tools" | while read -r arg; do
+      versions=$(sed -n "s/^$arg-\([0-9][0-9_]*\)\$/\1/p" <<<"$tools" | tr _ . | sort -V)
+      if [ -n "$versions" ]; then
+        echo "  $arg  ${D}@$(head -1 <<<"$versions") … @$(tail -1 <<<"$versions")${N}"
+      else
+        echo "  $arg"
+      fi
+    done
+    echo "Combine them with any nixpkgs packages, e.g.: smx env ruby@3.3 postgres"
     return
   fi
-  [ -f "$devshells/direnvrc" ] || die "no $(tildify "$devshells")/direnvrc"
-  # shellcheck source=/dev/null
-  source "$devshells/direnvrc"
+  if ! grep -qs "smudgenix devshells" "${XDG_CONFIG_HOME:-$HOME/.config}/direnv/direnvrc"; then
+    notice "direnv isn't set up for your home (smudgenix.devshells.enable), so the .envrc won't load"
+  fi
   devshell_resolve "${specs[@]}" || exit 1
 
   # Check it evaluates (it's built when direnv first loads it).
-  if ! err=$(nix eval --raw "path:$devshells#compose.$DEVSHELL_ATTR.drvPath" 2>&1 >/dev/null); then
-    if [[ $err == *"does not provide attribute"* ]]; then
+  if ! err=$(nix eval --raw "path:$DEVSHELLS_FLAKE#$DEVSHELLS_COMPOSE.$DEVSHELL_ATTR.drvPath" 2>&1 >/dev/null); then
+    if [[ $err == *"does not provide attribute"* || $err == *"missing attribute"* ]]; then
       say "no such tool, version, or nixpkgs package"
+    elif grep -q 'devshells: ' <<<"$err"; then
+      sed -n 's/.*devshells: /smx: /p' <<<"$err" | sort -u >&2
     else
-      echo "$err" | sed -n 's/.*devshells: /smx: /p' | sort -u >&2
+      echo "$err" | tail -5 >&2
     fi
     # The versions there are of each tool asked for, by minor version.
+    tools=$(devshell_tools 2>/dev/null || true)
     for arg in $(printf '%s\n' "${specs[@]%%@*}" | sort -u); do
-      versions=$(nix eval --json "path:$devshells#legacyPackages.$system.compose" --apply \
-        "c: builtins.filter (n: builtins.match \"$arg-[0-9]+(_[0-9]+)?\" n != null) (builtins.attrNames c)" \
-        2>/dev/null | jq -r '.[]' | sed "s/^$arg-//; s/_/./g" | sort -V | tr '\n' ' ')
+      versions=$(sed -n "s/^$arg-\([0-9]\+\(_[0-9]\+\)\?\)\$/\1/p" <<<"$tools" | tr _ . | sort -V | tr '\n' ' ')
       [ -z "$versions" ] || say "$arg versions: $versions"
     done
     die "can't make a shell from: ${specs[*]}"

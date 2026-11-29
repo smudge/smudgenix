@@ -10,6 +10,7 @@ let
       settingsModule.module
       inputs.nixvim.homeModules.nixvim
       ./modules
+      (import ./modules/devshells.nix inputs.nixpkgs-ruby)
     ];
   };
 in

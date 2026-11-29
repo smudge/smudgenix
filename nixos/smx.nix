@@ -23,8 +23,8 @@ let
       pkgs.direnv
     ];
     text = with theme.colors; ''
-      system=${pkgs.stdenv.hostPlatform.system}
       smx_eval=${./smx-eval.nix}
+      devshells_rc=${../nix/devshells/direnvrc}
       allow_unfree=${if config.nixpkgs.config.allowUnfree or false then "1" else ""}
       color_accent="${theme.accent}" color_dim="${base03}" color_raised="${base02}" color_bright="${base07}"
       color_red="${base08}" color_green="${base0B}" color_yellow="${base0A}"

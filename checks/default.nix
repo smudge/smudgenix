@@ -30,8 +30,41 @@ let
     stateVersion = "26.11";
     modules = [{
       smudgenix.git = { name = "Example"; email = "example@example.com"; };
+      smudgenix.devshells.tools.gtk-app.includes = [ "rust" "glib" ];
     }];
   };
+
+  # Dev shells: some compositions evaluate (just their .drv files: nothing
+  # is built), and `use devshell` reads version files and pins.
+  devshells = let
+    compose = home.config.smudgenix.devshells.compose;
+    shells = with compose; [
+      ruby.postgres            # nixpkgs' Ruby
+      ruby-3_1_5.postgres-16   # nixpkgs-ruby's, and its nixpkgs
+      gtk-app.yt-dlp           # a home's own tool, and a plain package
+    ];
+  in pkgs.runCommand "devshells-tests" {
+    # (Without their context, so evaluating them is the whole test.)
+    drvs = map (s: builtins.unsafeDiscardStringContext s.drvPath) shells;
+    nativeBuildInputs = [ pkgs.bash ];
+  } ''
+    export HOME=$TMPDIR USER=example
+    source ${../nix/devshells/direnvrc}
+    cd "$TMPDIR"
+    expect() {
+      if [ "$DEVSHELL_ATTR" != "$1" ]; then
+        echo "expected $1, got $DEVSHELL_ATTR ($DEVSHELL_DESC)"; exit 1
+      fi
+    }
+    devshell_resolve ruby postgres; expect ruby.postgres
+    echo ruby-3.1.5 > .ruby-version
+    devshell_resolve ruby postgres@16; expect ruby-3_1_5.postgres-16
+    devshell_resolve ruby@3.3; expect ruby-3_3
+    rm .ruby-version; echo 'ruby 2.7.8' > .tool-versions
+    devshell_resolve ruby; expect ruby-2_7_8
+    if devshell_resolve ruby@latest 2>/dev/null; then echo "took ruby@latest"; exit 1; fi
+    touch $out
+  '';
   # smx ai's normalizer, on recorded (and made-up) server events, and
   # its decision log's fold, on a made-up log.
   ai = pkgs.runCommand "smx-ai-tests" { nativeBuildInputs = [ pkgs.jq pkgs.diffutils ]; } ''
@@ -67,6 +100,6 @@ in
   ${system} = {
     host = host.config.system.build.toplevel;
     home = home.activationPackage;
-    inherit ai plugins;
+    inherit ai plugins devshells;
   };
 }

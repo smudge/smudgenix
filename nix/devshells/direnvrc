@@ -1,0 +1,78 @@
+# shellcheck shell=bash
+# `use devshell`, for .envrc files. Sourced by direnv's stdlib (see
+# ../modules/devshells.nix) and by `smx env`.
+#
+#   use devshell ruby                 # version from .ruby-version / .tool-versions
+#   use devshell ruby@3.3 postgres    # pinned; plus a project-local Postgres
+#   use devshell ruby nodejs_22       # any nixpkgs package works too
+#
+# The shells come from your home flake, at
+# homeConfigurations.<you>.config.smudgenix.devshells.compose.<tool>.<tool>...
+
+DEVSHELLS_FLAKE="$HOME/.config/home-manager"
+DEVSHELLS_COMPOSE="homeConfigurations.\"$USER\".config.smudgenix.devshells.compose"
+
+# Tools that read version files (.<tool>-version, then .tool-versions).
+DEVSHELLS_VERSIONED=(ruby)
+
+# Sets `ver` and `src` from the project's version files, for tool $1.
+_devshell_read_version() {
+  local name=$1 file=".$1-version" n v
+  ver='' src=''
+  if [[ -f $file ]]; then
+    read -r ver _ <"$file" || true
+    src=$file
+  elif [[ -f .tool-versions ]]; then
+    while read -r n v _; do
+      if [[ $n == "$name" ]]; then
+        ver=$v src=.tool-versions
+        break
+      fi
+    done <.tool-versions
+  fi
+  ver=${ver#"$name"-} # ruby-3.1.5
+}
+
+# Turns specs (ruby, ruby@3.3, postgres@16, yt-dlp) into the attribute path
+# under #compose. Sets DEVSHELL_ATTR (ruby-3_1_5.postgres), DEVSHELL_DESC
+# (for people), and DEVSHELL_WATCH (the version files that were consulted).
+devshell_resolve() {
+  local spec name ver src t
+  local -a parts=() desc=()
+  DEVSHELL_WATCH=()
+  if [[ $# -eq 0 ]]; then
+    echo "devshell: which tools? e.g. 'use devshell ruby postgres'" >&2
+    return 1
+  fi
+  for spec in "$@"; do
+    name=${spec%%@*} ver='' src=''
+    if [[ $spec == *@* ]]; then
+      ver=${spec#*@}
+    else
+      for t in "${DEVSHELLS_VERSIONED[@]}"; do
+        if [[ $name == "$t" ]]; then
+          DEVSHELL_WATCH+=(".$name-version" .tool-versions)
+          _devshell_read_version "$name"
+        fi
+      done
+    fi
+    if [[ -n $ver && ! $ver =~ ^[0-9]+(\.[0-9]+)*$ ]]; then
+      echo "devshell: '$ver' isn't a $name version (like 3.3 or 3.3.6)${src:+, in $src}" >&2
+      return 1
+    fi
+    parts+=("$name${ver:+-${ver//./_}}")
+    desc+=("$name${ver:+ $ver}${src:+ ($src)}")
+  done
+  DEVSHELL_ATTR=$(IFS=.; echo "${parts[*]}")
+  DEVSHELL_DESC=$(printf '%s, ' "${desc[@]}")
+  DEVSHELL_DESC=${DEVSHELL_DESC%, }
+}
+
+use_devshell() {
+  devshell_resolve "$@" || return 1
+  # (Your own tools are in flake.nix; smudgenix's, and nixpkgs, in the lock.)
+  watch_file "${DEVSHELL_WATCH[@]}" \
+    "$DEVSHELLS_FLAKE/flake.nix" "$DEVSHELLS_FLAKE/flake.lock" "$DEVSHELLS_FLAKE/smudgenix.toml"
+  log_status "devshell: $DEVSHELL_DESC"
+  use flake "path:$DEVSHELLS_FLAKE#$DEVSHELLS_COMPOSE.$DEVSHELL_ATTR"
+}

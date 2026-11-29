@@ -48,7 +48,9 @@
           # home.packages = [ pkgs.hello ];
           # programs.git.settings.pull.rebase = false;
           # programs.git.settings.alias.co = "checkout";
-          # programs.git.ignores = [ ".envrc" ];
+          # programs.git.ignores = [ ".idea/" ];
+          # Your own tools for per-project dev shells (`smx env gtk-app`):
+          # smudgenix.devshells.tools.gtk-app.includes = [ "rust" "glib" ];
           # Your own desktop settings, over the OS's (niri sessions):
           # smudgenix.desktop.touchpad.tapToClick = true;
           # smudgenix.desktop.keyRepeat = { delay = 250; rate = 30; };

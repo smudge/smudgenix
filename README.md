@@ -134,6 +134,62 @@ edited: `--supersedes <id>`, `smx ai reopen` and `withdraw` add lines too,
 and `smx ai log` shows it all, newest first (`--current`: only what stands
 now).
 
+## Dev shells
+
+Toolchains are per project, not installed for your whole home: `cd` into a
+project and get its tools, without committing (or git-ignoring) anything in
+it. For a one-off, `smx shell <pkg>` or `smx run <pkg>`.
+
+```bash
+smx env ruby                 # Ruby from .ruby-version / .tool-versions (else nixpkgs' ruby)
+smx env ruby@3.3 postgres    # pin a version, plus a per-project Postgres
+smx env rust yt-dlp          # any nixpkgs package composes in too
+smx env                      # list the tools
+```
+
+`smx env` writes a one-line `.envrc` (git-ignored for your whole home), and
+direnv loads it:
+
+```sh
+use devshell ruby@3.3 postgres
+```
+
+`use devshell` builds the shell from your home flake, at
+`homeConfigurations.<you>.config.smudgenix.devshells.compose.ruby-3_3.postgres`,
+so shells use the home's nixpkgs and update with it (`smx update`).
+nix-direnv caches each one until its version files, or your home's
+`flake.nix`, `flake.lock` or `smudgenix.toml`, change.
+
+- **Tools** are ruby, postgres, rust and glib (`nix/devshells/tools.nix`).
+  Any other name is a nixpkgs package. Versions are part of the name
+  (`ruby-3_3`, `postgres-16`), and any combination of tools is a shell, in
+  any order. Two versions of one language in a shell are an error.
+- **Your own tools** go in your home flake, as `smudgenix.devshells.tools`:
+  ```nix
+  smudgenix.devshells.tools.gtk-app.includes = [ "rust" "glib" ];
+  smudgenix.devshells.tools.protoc.module = pkgs: {
+    packages = [ pkgs.protobuf ];
+    env.PROTOC = "${pkgs.protobuf}/bin/protoc";
+  };
+  ```
+- **Ruby**: `ruby` with no version file is nixpkgs' `ruby`. A version (`@3.4`,
+  or `3.4` / `3.1.5` in `.ruby-version` or `.tool-versions`) is nixpkgs'
+  `ruby_3_4` if it has that minor (or that exact patch), and otherwise comes
+  from [nixpkgs-ruby](https://github.com/bobvanderlinden/nixpkgs-ruby) (2.4
+  onwards), with the nixpkgs it was built with, for the whole shell, so
+  native gems compile against matching libraries. Those not in a binary cache
+  build from source the first time. Gems are shared per Ruby build, in
+  `~/.local/share/devshells/gems/`; if a native one breaks after an update,
+  `gem pristine --extensions --all`. Build deps for the usual native gems
+  (pg, nokogiri, ffi, psych, sqlite3) are included.
+- **Postgres** (`postgres`, `postgres@16`) keeps its data with the project,
+  in `.direnv/postgres` (or an exported `PGDATA`), socket only. The first load
+  runs `initdb` and creates a database named after you; start it with
+  `pg_ctl -l "$PGDATA/log" start`.
+- `smudgenix.devshells.enable = false` turns off direnv and `use devshell`.
+- Homes without smx (outside a smudgenix NixOS) still have `use devshell`:
+  write the `.envrc` line yourself, then `direnv allow`.
+
 ## smx
 
 `smx`, installed for every user, works on your home, and never needs sudo.
@@ -143,7 +199,7 @@ change it. `smx help` and `smx os help` list everything.
 ```bash
 smx update          # get the latest (the OS's smudgenix) for your home, and apply it
 smx config          # browse your settings, and change them
-smx config set dev.enable false
+smx config set ai.enable false
 smx config diff     # what applying would change
 smx config apply    # apply your changes
 smx history         # your home's generations
@@ -154,6 +210,7 @@ smx os config set hiDPI true
 smx os config apply
 smx os revert [<gen>]
 
+smx env ruby postgres # this project's dev shell (see "Dev shells")
 smx shell ripgrep jq # a shell with these packages, from the OS's nixpkgs
 smx run cowsay hi    # run one, without installing it
 smx search pdf       # find packages

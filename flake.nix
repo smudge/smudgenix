@@ -5,7 +5,8 @@
 #   │   └─ default.nix
 #   ├─ ./nix          (userland home-manager config, for any Nix-enabled home)
 #   │   ├─ default.nix
-#   │   └─ modules/
+#   │   ├─ modules/
+#   │   └─ devshells/ (per-project shells, for `smx env` / `use devshell`)
 #   ├─ ./theme        (smudge: palette, fonts & wallpaper, for both)
 #   ├─ ./settings.nix (smudgenix.toml, the settings `smx config` writes)
 #   ├─ ./checks       (example host & home, built by `nix flake check`)
@@ -24,6 +25,9 @@
     home-manager = { url = "github:nix-community/home-manager"; inputs.nixpkgs.follows = "nixpkgs"; };
     # nixvim pins (and is tested against) its own nixpkgs, so no `follows` here.
     nixvim.url = "github:nix-community/nixvim";
+    # Every MRI release, for dev shells (./nix/devshells). Also keeps its own
+    # nixpkgs, so old Rubies build against the libraries they need.
+    nixpkgs-ruby.url = "github:bobvanderlinden/nixpkgs-ruby";
   };
 
   outputs = inputs @ { self, nixpkgs, nixos-hardware, nix-darwin, ... }: let
