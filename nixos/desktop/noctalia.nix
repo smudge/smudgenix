@@ -244,6 +244,9 @@ in
     services.displayManager.noctalia-greeter = {
       enable = true;
       settings = lib.mapAttrsRecursive (_: lib.mkDefault) greeter;
+      # The session's cursor (see ./niri.nix), rather than wlroots' built-in
+      # fallback.
+      cursorTheme = { package = pkgs.adwaita-icon-theme; name = "Adwaita"; };
     };
   })
 

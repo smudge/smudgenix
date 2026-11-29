@@ -18,6 +18,14 @@ let
         ${kdl.nested (kdl.touchpad { tap = desktop.touchpad.tapToClick; })}
     }
 
+    // niri's default theme ("default") isn't installed, so without this it
+    // falls back to its built-in cursor, drawn unscaled (oversized on
+    // regular-DPI displays). Sizes are logical, so hiDPI outputs scale it.
+    cursor {
+        xcursor-theme "Adwaita"
+        xcursor-size 24
+    }
+
     layout {
         gaps 12
         center-focused-column "never"
