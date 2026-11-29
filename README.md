@@ -107,6 +107,12 @@ compaction-router, which picks the model that writes each summary by rule
 (see their READMEs, in `ai/opencode-plugins`). Each one is
 `smudgenix.ai.plugins.<name>.enable`, with its options in `.options`.
 
+Each home gets Claude Code and OpenCode, and Codex too with
+`smx config set ai.codex.enable true`. Codex uses its own sandbox, not the
+one above. Git ignores only Claude Code's `.claude/settings.local.json` for
+you: the rest of `.claude/`, and Codex's `.codex/`, are a project's shared
+config (Codex keeps its own state in `~/.codex`).
+
 On the desktop, the bar's agents capsule is grey unless an agent needs you
 or is at work, and you're only interrupted (a notification) when one needs
 you or fails. Mod+A (or a click on it) is a launcher: your active projects, those with
