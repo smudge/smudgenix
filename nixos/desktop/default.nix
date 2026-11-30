@@ -47,6 +47,10 @@ in
   config = lib.mkIf config.smudgenix.desktop.niri.enable {
     # Hint to electron apps that they should use Wayland
     environment.sessionVariables.NIXOS_OZONE_WL = "1";
+    # Java's AWT assumes a reparenting window manager unless told otherwise,
+    # and xwayland-satellite isn't one: its windows can stay blank or lay
+    # themselves out wrong until resized.
+    environment.sessionVariables._JAVA_AWT_WM_NONREPARENTING = "1";
 
     # The theme's fonts, and symbol glyphs (powerline/nerd-font) for
     # terminal UIs:
