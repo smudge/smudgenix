@@ -17,6 +17,7 @@ in
     ./leader.nix
     ./niri.nix
     ./noctalia.nix
+    ./output-scales.nix
     (removed "gnome")
     (removed "defaultSession")
   ];

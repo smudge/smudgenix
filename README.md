@@ -53,11 +53,17 @@ NVIDIA's open kernel modules (drivers older than 590 keep the proprietary
 ones), keep video memory across suspend, decode video in Firefox, and spare
 niri the driver's extra video memory. Other hosts get none of it.
 
+Each display is scaled to its density (niri's aim: 135 DPI under 20", 110
+over), at the closest scale that divides it into whole pixels: 1.875 on a
+2880x1920 13.5" laptop, 1.5 on a 27" 4K monitor. That's worked out at login
+and whenever one is plugged in. A display's own block
+(`output "<name>" { scale 2; }`, in `desktop.niri.extraConfig`) is used
+instead, and `desktop.niri.autoScale = false` leaves them all to niri.
+
 `smudgenix.gaming` installs Steam, with GE-Proton, Steam Input for X11 games
 on Wayland, gamemode, gamescope, MangoHud and ntsync; games turn on variable
-refresh rate where an output allows it
-(`output "<name>" { variable-refresh-rate on-demand=true; }`, in
-`desktop.niri.extraConfig`).
+refresh rate on displays that support it (unless a display's own block
+leaves it out).
 
 ## Userland only (any Nix-enabled home)
 

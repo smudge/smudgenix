@@ -1,0 +1,18 @@
+output "eDP-1" {
+    scale 1.875
+}
+output "eDP-2" {
+    scale 1.5666666666666667
+}
+output "DP-1" {
+    scale 1.5
+}
+output "DP-2" {
+    scale 1
+}
+output "HDMI-A-1" {
+    scale 1
+}
+output "eDP-3" {
+    scale 1.6
+}

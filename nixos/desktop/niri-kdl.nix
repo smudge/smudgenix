@@ -49,4 +49,8 @@ rec {
   # Where each user's home flake writes its overrides (read last, so they
   # win).
   homeFile = "~/.config/niri/smudgenix.kdl";
+
+  # Where each session keeps its outputs' scales (./output-scales.nix):
+  # read after that, so any output's own block is used in its place.
+  scalesFile = "~/.local/state/smudgenix/niri-outputs.kdl";
 }

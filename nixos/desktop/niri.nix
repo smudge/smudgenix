@@ -91,7 +91,8 @@ let
 
     ${lib.optionalString config.smudgenix.gaming ''
       // Games ask for variable refresh rate, which applies on outputs that
-      // turn it on (per host: `output "DP-1" { variable-refresh-rate on-demand=true; }`).
+      // turn it on (on demand: those that support it, with autoScale; or
+      // per host, `output "DP-1" { variable-refresh-rate on-demand=true; }`).
       window-rule {
           match app-id=r#"^steam_app_"#
           match app-id=r#"^gamescope$"#
@@ -102,6 +103,11 @@ let
     ${cfg.extraConfig}
 
     include optional=true "${kdl.homeFile}"
+    ${lib.optionalString cfg.autoScale ''
+      // Outputs' scales (niri uses the first block for each output, so any
+      // above take their place).
+      include optional=true "${kdl.scalesFile}"
+    ''}
   '';
 
   validatedConfig = pkgs.runCommand "niri-config.kdl" { } ''

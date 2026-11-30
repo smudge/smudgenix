@@ -109,6 +109,18 @@ let
     touch $out
   '';
 
+  # Outputs' scales (from made-up `niri msg --json outputs`), with and
+  # without variable refresh rate, and that niri accepts them.
+  output-scales = pkgs.runCommand "smudgenix-output-scales" { nativeBuildInputs = [ pkgs.jq pkgs.diffutils pkgs.niri ]; } ''
+    tests=${../nixos/desktop/tests}
+    jq -r --argjson vrr false -f ${../nixos/desktop/output-scales.jq} $tests/outputs.json \
+      | diff -u $tests/outputs.expected.kdl -
+    jq -r --argjson vrr true -f ${../nixos/desktop/output-scales.jq} $tests/outputs.json \
+      | diff -u $tests/outputs.vrr.expected.kdl -
+    niri validate -c $tests/outputs.vrr.expected.kdl
+    touch $out
+  '';
+
   # OpenCode's plugins parse, and their imports resolve (bar OpenCode's own),
   # from the store, as the example host's config has them.
   plugins = pkgs.runCommand "smudgenix-opencode-plugins" { nativeBuildInputs = [ pkgs.nodejs pkgs.jq ]; } ''
@@ -129,6 +141,6 @@ in
   ${system} = {
     host = host.config.system.build.toplevel;
     home = home.activationPackage;
-    inherit ai plugins devshells nvidia;
+    inherit ai plugins devshells nvidia output-scales;
   };
 }

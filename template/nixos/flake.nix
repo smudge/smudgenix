@@ -83,14 +83,13 @@
           # NVIDIA's driver branch (default "stable"; or e.g. "beta", or
           # "legacy_580" for GTX 9xx and 10xx cards):
           # hardware.nvidia.branch = "beta";
-          # Variable refresh rate, on outputs that support it (`niri msg
-          # outputs`), for games (smudgenix.gaming) to use; and a laptop's
-          # built-in display, at its scale (2 is pixel-exact on most hiDPI
-          # panels):
+          # Each output gets a pixel-exact scale for its density (and, with
+          # gaming, variable refresh rate for games, where it's supported),
+          # unless it has its own block (`niri msg outputs` lists them):
           # smudgenix.desktop.niri.extraConfig = ''
-          #   output "DP-1" { variable-refresh-rate on-demand=true; }
           #   output "eDP-1" { scale 2; variable-refresh-rate on-demand=true; }
           # '';
+          # (Or none at all: smudgenix.desktop.niri.autoScale = false;)
         })
       ];
     };
