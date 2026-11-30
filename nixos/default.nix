@@ -14,6 +14,7 @@ let
       ./core.nix
       ./auto_update.nix
       ./connectivity.nix
+      ./nextdns.nix
       ./audio.nix
       ./display.nix
       ./nvidia.nix

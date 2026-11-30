@@ -68,6 +68,11 @@ on Wayland, gamemode, gamescope, MangoHud and ntsync; games turn on variable
 refresh rate on displays that support it (unless a display's own block
 leaves it out).
 
+With a [NextDNS](https://nextdns.io/) subscription,
+`smudgenix.nextdns.profile = "<id>"` (from `<id>.dns.nextdns.io`) sends all
+of the host's DNS through that profile, over DNS-over-HTTPS, and nothing to
+the network's own servers. It's off without one.
+
 ## Userland only (any Nix-enabled home)
 
 On macOS, another distro, or anywhere without sudo, use just the home-manager

@@ -47,6 +47,26 @@ let
       drv = builtins.unsafeDiscardStringContext c.system.build.toplevel.drvPath;
     } "touch $out";
 
+  # A NextDNS subscriber's host resolves only through it; other hosts are
+  # left on the network's DNS.
+  nextdnsHost = self.lib.mkSystem {
+    modules = [ example { smudgenix.nextdns.profile = "abc123"; } ];
+  };
+  nextdns = let
+    c = nextdnsHost.config;
+    expect = cond: msg: lib.assertMsg cond "nextdns check: ${msg}";
+    inherit (nixpkgs) lib;
+  in
+    assert expect c.services.nextdns.enable "the service";
+    assert expect (lib.elem "abc123" c.services.nextdns.arguments) "the profile";
+    assert expect (c.networking.nameservers == [ "127.0.0.1" ]
+      && c.networking.networkmanager.dns == "none") "resolving through it alone";
+    assert expect (!host.config.services.nextdns.enable
+      && host.config.networking.networkmanager.dns != "none") "nothing NextDNS on a host without a profile";
+    pkgs.runCommand "nextdns-host" {
+      drv = builtins.unsafeDiscardStringContext c.system.build.toplevel.drvPath;
+    } "touch $out";
+
   home = self.lib.mkHome {
     username = "example";
     inherit system;
@@ -182,6 +202,6 @@ in
   ${system} = {
     host = host.config.system.build.toplevel;
     home = home.activationPackage;
-    inherit ai plugins devshells nvidia output-scales;
+    inherit ai plugins devshells nvidia nextdns output-scales;
   };
 }

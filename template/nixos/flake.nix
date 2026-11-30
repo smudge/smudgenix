@@ -73,6 +73,9 @@
             # autoUpdate.time = "04:00";
             # Reboot after updates that need it (default: notify instead):
             # autoUpdate.reboot = true;
+            # All DNS through a NextDNS (subscription) profile, abcdef for
+            # abcdef.dns.nextdns.io:
+            # nextdns.profile = "abcdef";
           };
 
           # Host-specific overrides & additions go here.
