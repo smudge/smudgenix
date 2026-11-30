@@ -8,7 +8,8 @@ lib.mkIf config.smudgenix.apps.enable {
     # safeStorage. On Linux that guesses the keyring from the desktop, and
     # niri (and most others but GNOME/KDE) gets no keyring at all, so
     # nothing's saved. Tell it to use the Secret Service (oo7 on NixOS,
-    # through libsecret, which Electron already links).
+    # through libsecret, which Electron already links). Electron 46 does
+    # that by itself; checks' obsidian-electron says when it's there.
     (if stdenv.isLinux then
       symlinkJoin {
         name = "obsidian-${obsidian.version}";

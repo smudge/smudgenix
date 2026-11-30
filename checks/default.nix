@@ -229,11 +229,28 @@ let
     done
     touch $out
   '';
+  # A reminder: Obsidian's --password-store wrapper (../nix/modules/apps.nix)
+  # is only needed before Electron 46. From 46, safeStorage's keys come from
+  # the Secret Service on desktops Chromium doesn't know (like niri) too, so
+  # this fails then, to say the wrapper (and this check) can go. (nixpkgs runs
+  # Obsidian on its own Electron, so this reads which, from its wrapper.)
+  obsidian-electron = let
+    inherit (nixpkgs) lib;
+    major = builtins.match ".*/nix/store/[a-z0-9]+-electron-([0-9]+)[.].*"
+      home.pkgs.obsidian.drvAttrs.installPhase;
+  in
+    assert lib.assertMsg (major != null) "obsidian-electron check: can't find Obsidian's Electron in its wrapper";
+    assert lib.assertMsg (lib.toInt (builtins.head major) < 46) ''
+      obsidian-electron check: Obsidian now runs on Electron ${builtins.head major},
+      which finds the Secret Service without --password-store. Try Obsidian's
+      secrets without its wrapper in nix/modules/apps.nix, then remove the
+      wrapper and this check.'';
+    pkgs.runCommand "obsidian-electron" { } "touch $out";
 in
 {
   ${system} = {
     host = host.config.system.build.toplevel;
     home = home.activationPackage;
-    inherit ai plugins devshells nvidia nextdns output-scales window-widths;
+    inherit ai plugins devshells nvidia nextdns output-scales window-widths obsidian-electron;
   };
 }
