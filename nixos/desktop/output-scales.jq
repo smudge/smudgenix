@@ -1,4 +1,5 @@
-# Each output's scale, as niri config (KDL), from `niri msg --json outputs`.
+# Each output's scale, as niri config (KDL), from `niri msg --json outputs`
+# (or the same shape, made from sysfs: ./greeter-outputs.sh).
 #
 # niri, given no scale, aims for a density (as Mutter does): 135 DPI under
 # 20", 110 at 20" and over. It then rounds to a quarter (2880x1920 at
@@ -7,8 +8,11 @@
 # unevenly. Outputs without a known size, or with no such scale from 1 to 4,
 # are left to niri.
 #
-# $vrr: also ask for variable refresh rate (on demand: games' window rules
-# turn it on), where the output supports it.
+# Optional named args:
+#   vrr (JSON bool): also ask for variable refresh rate (on demand: games'
+#     window rules turn it on), where the output supports it.
+#   format "greeter": the login screen's `[output].scales` instead
+#     ("DP-1:1.5; eDP-1:1.875"), for ./output-scales.nix's greeter session.
 
 def mode:
   if .current_mode != null then .modes[.current_mode]
@@ -26,15 +30,24 @@ def exact($mode):
    | select(($mode.width * 120 / .) * ($mode.height * 120 / .) >= 800 * 480)
    | . / 120];
 
-to_entries
-| map(.value
-  | mode as $mode
-  | select($mode != null and .physical_size != null
-      and .physical_size[0] > 0 and .physical_size[1] > 0)
-  | ideal($mode) as $ideal
-  | (exact($mode) | min_by(. - $ideal | fabs)) as $scale
-  | select($scale != null)
-  | "output \(.name | tojson) {\n    scale \($scale)\n"
-    + (if $vrr and .vrr_supported then "    variable-refresh-rate on-demand=true\n" else "" end)
-    + "}")
-| join("\n")
+def scales:
+  to_entries
+  | map(.value
+    | mode as $mode
+    | select($mode != null and .physical_size != null
+        and .physical_size[0] > 0 and .physical_size[1] > 0)
+    | ideal($mode) as $ideal
+    | (exact($mode) | min_by(. - $ideal | fabs)) as $scale
+    | select($scale != null)
+    | . + { scale: $scale });
+
+($ARGS.named.vrr // false) as $vrr
+| if ($ARGS.named.format // "niri") == "greeter" then
+    scales | map("\(.name):\(.scale)") | join("; ")
+  else
+    scales
+    | map("output \(.name | tojson) {\n    scale \(.scale)\n"
+      + (if $vrr and .vrr_supported then "    variable-refresh-rate on-demand=true\n" else "" end)
+      + "}")
+    | join("\n")
+  end

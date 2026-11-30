@@ -238,6 +238,13 @@ in
         over smudgenix's defaults.
       '';
     };
+    # The login screen's session program, as greetd runs it (with its
+    # extraArgs). ./output-scales.nix's writes its scales first.
+    greeterSession = lib.mkOption {
+      type = lib.types.str;
+      internal = true;
+      default = lib.getExe' config.services.displayManager.noctalia-greeter.package "noctalia-greeter-session";
+    };
   };
 
   config = lib.mkMerge [ (lib.mkIf desktop.niri.enable {
@@ -253,11 +260,10 @@ in
     # cursor, so on NVIDIA it draws its own. (niri's own cursor is fine.)
     services.greetd.settings.default_session.command = let
       greeter = config.services.displayManager.noctalia-greeter;
-    in lib.mkIf config.hardware.nvidia.enabled (lib.concatStringsSep " " [
-      "${pkgs.coreutils}/bin/env WLR_NO_HARDWARE_CURSORS=1"
-      (lib.getExe' greeter.package "noctalia-greeter-session")
-      (lib.escapeShellArgs greeter.extraArgs)
-    ]);
+    in lib.concatStringsSep " " (
+      lib.optional config.hardware.nvidia.enabled "${pkgs.coreutils}/bin/env WLR_NO_HARDWARE_CURSORS=1"
+      ++ [ cfg.greeterSession (lib.escapeShellArgs greeter.extraArgs) ]
+    );
   })
 
   (lib.mkIf cfg.enable {

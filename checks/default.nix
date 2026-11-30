@@ -110,14 +110,55 @@ let
   '';
 
   # Outputs' scales (from made-up `niri msg --json outputs`), with and
-  # without variable refresh rate, and that niri accepts them.
-  output-scales = pkgs.runCommand "smudgenix-output-scales" { nativeBuildInputs = [ pkgs.jq pkgs.diffutils pkgs.niri ]; } ''
+  # without variable refresh rate, and that niri accepts them. And the login
+  # screen's, from the same, and from a made-up sysfs: a 27" 1440p monitor,
+  # a 13.5" 2880x1920 laptop panel, one with no size in its EDID, one with
+  # no modes yet, and one unplugged.
+  output-scales = let
+    jq = ../nixos/desktop/output-scales.jq;
+    sysfs = pkgs.runCommand "made-up-sysfs-drm" { } ''
+      connector() {  # name status "modes" cm-width cm-height
+        mkdir -p $out/$1
+        echo "$2" > $out/$1/status
+        printf "$3" > $out/$1/modes
+        { head -c 21 /dev/zero; printf "\\x$(printf %02x $4)\\x$(printf %02x $5)"; head -c 105 /dev/zero; } > $out/$1/edid
+      }
+      connector card1-DP-2 connected '2560x1440\n1920x1080\n' 60 34
+      connector card1-eDP-1 connected '2880x1920\n1920x1200\n' 29 19
+      connector card1-DP-3 connected '1920x1080\n' 0 0
+      connector card1-DP-4 connected "" 53 30
+      connector card1-HDMI-A-1 disconnected '2560x1440\n' 60 34
+      mkdir $out/card1 $out/renderD128
+    '';
+  in pkgs.runCommand "smudgenix-output-scales" {
+    nativeBuildInputs = [ pkgs.jq pkgs.diffutils pkgs.niri pkgs.coreutils ];
+    greeterOutputs = pkgs.writeShellApplication {
+      name = "greeter-outputs";
+      runtimeInputs = [ pkgs.jq pkgs.coreutils ];
+      text = ''
+        mode_width=''${MODE_WIDTH:-} mode_height=''${MODE_HEIGHT:-}
+      '' + builtins.readFile ../nixos/desktop/greeter-outputs.sh;
+    };
+  } ''
     tests=${../nixos/desktop/tests}
-    jq -r --argjson vrr false -f ${../nixos/desktop/output-scales.jq} $tests/outputs.json \
+    jq -r --argjson vrr false -f ${jq} $tests/outputs.json \
       | diff -u $tests/outputs.expected.kdl -
-    jq -r --argjson vrr true -f ${../nixos/desktop/output-scales.jq} $tests/outputs.json \
+    jq -r --argjson vrr true -f ${jq} $tests/outputs.json \
       | diff -u $tests/outputs.vrr.expected.kdl -
     niri validate -c $tests/outputs.vrr.expected.kdl
+
+    expect() {
+      if [ "$2" != "$1" ]; then echo "expected '$1', got '$2'"; exit 1; fi
+    }
+    expect "eDP-1:1.875; eDP-2:1.5666666666666667; DP-1:1.5; DP-2:1; HDMI-A-1:1; eDP-3:1.6" \
+      "$(jq -r --arg format greeter -f ${jq} $tests/outputs.json)"
+    export LC_ALL=C
+    expect "DP-2:1; eDP-1:1.875" \
+      "$($greeterOutputs/bin/greeter-outputs ${sysfs} | jq -r --arg format greeter -f ${jq})"
+    # (Its [output] width and height, where a display offers them.)
+    expect "DP-2:1; eDP-1:1.25" \
+      "$(MODE_WIDTH=1920 MODE_HEIGHT=1200 $greeterOutputs/bin/greeter-outputs ${sysfs} | jq -r --arg format greeter -f ${jq})"
+    expect "" "$($greeterOutputs/bin/greeter-outputs $TMPDIR | jq -r --arg format greeter -f ${jq})"
     touch $out
   '';
 

@@ -58,7 +58,10 @@ over), at the closest scale that divides it into whole pixels: 1.875 on a
 2880x1920 13.5" laptop, 1.5 on a 27" 4K monitor. That's worked out at login
 and whenever one is plugged in. A display's own block
 (`output "<name>" { scale 2; }`, in `desktop.niri.extraConfig`) is used
-instead, and `desktop.niri.autoScale = false` leaves them all to niri.
+instead, and `desktop.niri.autoScale = false` leaves them all to niri. The
+login screen's displays are scaled the same way, each time it starts,
+unless `services.displayManager.noctalia-greeter.settings.output` gives a
+`scale` or `scales`.
 
 `smudgenix.gaming` installs Steam, with GE-Proton, Steam Input for X11 games
 on Wayland, gamemode, gamescope, MangoHud and ntsync; games turn on variable
