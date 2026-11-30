@@ -6,7 +6,7 @@
 # 1440p monitor), so it's blurry. If anything fails, the link stays (or the
 # last file does), so it still starts. Displays plugged in while it's up
 # get its own scale until it next starts.
-# (Set by Nix: base, own, scales, session.)
+# (Set by Nix: base, own, mode_width, mode_height, scales, session.)
 
 state=${NOCTALIA_GREETER_STATE_DIR:-/var/lib/noctalia-greeter}
 
@@ -19,7 +19,8 @@ write() {
   done
   # (Without any, as when none's size is known, it scales them itself: but
   # not by the last displays' scales, which may not be these.)
-  list=$(smudgenix-greeter-outputs | jq -r --arg format greeter -f "$scales") || list=''
+  list=$(MODE_WIDTH=$mode_width MODE_HEIGHT=$mode_height smudgenix-drm-outputs \
+    | jq -r --arg format greeter -f "$scales") || list=''
   umask 022
   {
     cat "$base"

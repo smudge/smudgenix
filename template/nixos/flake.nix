@@ -45,6 +45,8 @@
               # (otherwise, fill it in there after first login):
               # git = { name = "<GIT NAME>"; email = "<GIT EMAIL>"; };
             };
+            # A larger boot menu font, for a high-DPI display (everything
+            # after it is sized to each display's density by itself):
             hiDPI = false;
             gaming = false;
             # Dual-booting Windows (lists it in GRUB, keeps the clock in

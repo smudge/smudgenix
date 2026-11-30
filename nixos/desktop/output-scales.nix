@@ -30,21 +30,14 @@ let
   own = greeter.settings.output or { };
   greeterScales = desktop.niri.autoScale && greeter.enable && !(own ? scale || own ? scales);
 
-  greeterOutputs = pkgs.writeShellApplication {
-    name = "smudgenix-greeter-outputs";
-    runtimeInputs = [ pkgs.jq pkgs.coreutils ];
-    text = ''
-      mode_width=${toString (own.width or "")}
-      mode_height=${toString (own.height or "")}
-    '' + builtins.readFile ./greeter-outputs.sh;
-  };
-
   greeterSession = pkgs.writeShellApplication {
     name = "smudgenix-greeter-session";
-    runtimeInputs = [ pkgs.jq pkgs.coreutils pkgs.gnugrep greeterOutputs ];
+    runtimeInputs = [ pkgs.jq pkgs.coreutils pkgs.gnugrep (pkgs.callPackage ./drm-outputs.nix { }) ];
     text = ''
       base=${toml.generate "greeter.toml" (removeAttrs greeter.settings [ "output" ])}
       own=${toml.generate "greeter-output.toml" own}
+      mode_width=${toString (own.width or "")}
+      mode_height=${toString (own.height or "")}
       scales=${./output-scales.jq}
       session=${lib.getExe' greeter.package "noctalia-greeter-session"}
     '' + builtins.readFile ./greeter-session.sh;

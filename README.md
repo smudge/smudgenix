@@ -61,7 +61,9 @@ and whenever one is plugged in. A display's own block
 instead, and `desktop.niri.autoScale = false` leaves them all to niri. The
 login screen's displays are scaled the same way, each time it starts,
 unless `services.displayManager.noctalia-greeter.settings.output` gives a
-`scale` or `scales`.
+`scale` or `scales`. Text consoles (Ctrl+Alt+F2 and on) get a Terminus
+font sized to match, unless `console.font` is set. Only the boot menu
+needs telling: `hiDPI = true` doubles its font.
 
 `smudgenix.gaming` installs Steam, with GE-Proton, Steam Input for X11 games
 on Wayland, gamemode, gamescope, MangoHud and ntsync; games turn on variable

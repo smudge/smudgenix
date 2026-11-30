@@ -1,13 +1,16 @@
 # The connected displays, from sysfs ($1, or /sys/class/drm), as JSON in the
 # shape of `niri msg --json outputs` (just what ./output-scales.jq reads), for
-# the login screen, which starts before any compositor can be asked.
+# what starts without a compositor to ask: the login screen
+# (./greeter-session.sh) and text consoles (../console-font.sh).
 #
-# Each one's mode is the greeter's: the preferred one (the kernel lists it
-# first), or $mode_width x $mode_height where offered (its [output] width and
+# Each one's mode is the preferred one (the kernel lists it first), or
+# $MODE_WIDTH x $MODE_HEIGHT where offered (the greeter's [output] width and
 # height). Its size is EDID's, in cm (bytes 21 and 22), as the kernel tells
-# compositors (and so niri) in mm. (Set by Nix: mode_width, mode_height.)
+# compositors (and so niri) in mm.
 
 drm=${1:-/sys/class/drm}
+mode_width=${MODE_WIDTH:-}
+mode_height=${MODE_HEIGHT:-}
 
 for status in "$drm"/card*-*/status; do
   [ -e "$status" ] || continue

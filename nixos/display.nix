@@ -10,11 +10,21 @@ let
     ${pkgs.grub2}/bin/grub-mkfont -s ${toString size} -o $out \
       ${mono.package}/share/fonts/opentype/${mono.name}-Regular.otf 2>/dev/null
   '';
+
+  consoleFont = pkgs.writeShellApplication {
+    name = "smudgenix-console-font";
+    runtimeInputs = [ pkgs.jq pkgs.kbd (pkgs.callPackage ./desktop/drm-outputs.nix { }) ];
+    text = ''
+      fonts=${pkgs.terminus_font}/share/consolefonts
+      scales=${./desktop/output-scales.jq}
+    '' + builtins.readFile ./console-font.sh;
+  };
 in
 {
-  # Wayland compositors scale apps themselves (including X11 apps, via
-  # Xwayland), so this only covers what runs before one starts.
-  options.smudgenix.hiDPI = lib.mkEnableOption "larger boot menu and text console fonts, for a high-DPI primary display";
+  # Wayland compositors scale apps themselves (see ./desktop/output-scales.nix),
+  # and text consoles are sized to their displays (below), so this only
+  # covers the boot menu, which the firmware draws before any of them.
+  options.smudgenix.hiDPI = lib.mkEnableOption "a larger boot menu font, for a high-DPI primary display";
 
   config = {
     hardware.graphics.enable = true;
@@ -23,12 +33,10 @@ in
     # resolution (firmware offers few others), so twice as large on hiDPI.
     boot.loader.grub.font = lib.mkDefault "${grubFont}";
 
-    # The text console, set up early (in the initrd), since once a graphical
-    # login has taken over the first console, a font can't be set on the
-    # rest.
-    console = lib.mkIf config.smudgenix.hiDPI {
-      earlySetup = lib.mkDefault true;
-      font = lib.mkDefault "${pkgs.terminus_font}/share/consolefonts/ter-v32n.psf.gz";
-    };
+    # Text consoles' fonts, for their displays' density, as each login
+    # prompt starts (./console-font.sh). A host's `console.font` is used
+    # instead.
+    systemd.services."getty@".serviceConfig.ExecStartPre =
+      lib.mkIf (config.console.font == null) [ "-${lib.getExe consoleFont} %I" ];
   };
 }

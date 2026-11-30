@@ -131,9 +131,9 @@ let
 
   # Outputs' scales (from made-up `niri msg --json outputs`), with and
   # without variable refresh rate, and that niri accepts them. And the login
-  # screen's, from the same, and from a made-up sysfs: a 27" 1440p monitor,
-  # a 13.5" 2880x1920 laptop panel, one with no size in its EDID, one with
-  # no modes yet, and one unplugged.
+  # screen's and text consoles' fonts, from the same, and from a made-up
+  # sysfs: a 27" 1440p monitor, a 13.5" 2880x1920 laptop panel, one with no
+  # size in its EDID, one with no modes yet, and one unplugged.
   output-scales = let
     jq = ../nixos/desktop/output-scales.jq;
     sysfs = pkgs.runCommand "made-up-sysfs-drm" { } ''
@@ -151,14 +151,7 @@ let
       mkdir $out/card1 $out/renderD128
     '';
   in pkgs.runCommand "smudgenix-output-scales" {
-    nativeBuildInputs = [ pkgs.jq pkgs.diffutils pkgs.niri pkgs.coreutils ];
-    greeterOutputs = pkgs.writeShellApplication {
-      name = "greeter-outputs";
-      runtimeInputs = [ pkgs.jq pkgs.coreutils ];
-      text = ''
-        mode_width=''${MODE_WIDTH:-} mode_height=''${MODE_HEIGHT:-}
-      '' + builtins.readFile ../nixos/desktop/greeter-outputs.sh;
-    };
+    nativeBuildInputs = [ pkgs.jq pkgs.diffutils pkgs.niri pkgs.coreutils (pkgs.callPackage ../nixos/desktop/drm-outputs.nix { }) ];
   } ''
     tests=${../nixos/desktop/tests}
     jq -r --argjson vrr false -f ${jq} $tests/outputs.json \
@@ -174,11 +167,24 @@ let
       "$(jq -r --arg format greeter -f ${jq} $tests/outputs.json)"
     export LC_ALL=C
     expect "DP-2:1; eDP-1:1.875" \
-      "$($greeterOutputs/bin/greeter-outputs ${sysfs} | jq -r --arg format greeter -f ${jq})"
+      "$(smudgenix-drm-outputs ${sysfs} | jq -r --arg format greeter -f ${jq})"
     # (Its [output] width and height, where a display offers them.)
     expect "DP-2:1; eDP-1:1.25" \
-      "$(MODE_WIDTH=1920 MODE_HEIGHT=1200 $greeterOutputs/bin/greeter-outputs ${sysfs} | jq -r --arg format greeter -f ${jq})"
-    expect "" "$($greeterOutputs/bin/greeter-outputs $TMPDIR | jq -r --arg format greeter -f ${jq})"
+      "$(MODE_WIDTH=1920 MODE_HEIGHT=1200 smudgenix-drm-outputs ${sysfs} | jq -r --arg format greeter -f ${jq})"
+    expect "" "$(smudgenix-drm-outputs $TMPDIR | jq -r --arg format greeter -f ${jq})"
+
+    # Consoles: for the densest display, so the laptop's here.
+    console() { jq -r --arg format console -f ${jq}; }
+    expect ter-v32n "$(smudgenix-drm-outputs ${sysfs} | console)"
+    expect "" "$(smudgenix-drm-outputs $TMPDIR | console)"
+    one() { jq --arg name "$1" '{ ($name): .[$name] }' $tests/outputs.json | console; }
+    expect ter-v16n "$(one DP-2)"      # 27" 1440p
+    expect ter-v24n "$(one DP-1)"      # 27" 4K
+    expect ter-v24n "$(one eDP-2)"     # 13.5" 2256x1504
+    expect ter-v32n "$(one eDP-1)"     # 13.5" 2880x1920
+    # A 5" 800x480 (ideal 22px) gets 18px, the largest at 80x25.
+    expect ter-v18n "$(echo '{"x": {"name": "x", "physical_size": [109, 65],
+      "modes": [{"width": 800, "height": 480, "is_preferred": true}]}}' | console)"
     touch $out
   '';
 
