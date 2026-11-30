@@ -4,7 +4,22 @@ lib.mkIf config.smudgenix.apps.enable {
   home.packages = with pkgs; [
     hasklig
     discord
-    obsidian
+    # Obsidian keeps secrets (its own, and plugins') with Electron's
+    # safeStorage. On Linux that guesses the keyring from the desktop, and
+    # niri (and most others but GNOME/KDE) gets no keyring at all, so
+    # nothing's saved. Tell it to use the Secret Service (oo7 on NixOS,
+    # through libsecret, which Electron already links).
+    (if stdenv.isLinux then
+      symlinkJoin {
+        name = "obsidian-${obsidian.version}";
+        paths = [ obsidian ];
+        nativeBuildInputs = [ makeWrapper ];
+        postBuild = ''
+          wrapProgram $out/bin/obsidian --add-flags --password-store=gnome-libsecret
+        '';
+        inherit (obsidian) meta;
+      }
+    else obsidian)
   ];
 
   # (Colors & font family come from ./theme.nix.) Super belongs to the window
