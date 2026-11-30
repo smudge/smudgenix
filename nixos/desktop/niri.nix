@@ -27,12 +27,10 @@ let
     }
 
     layout {
-        gaps 12
+        gaps ${toString kdl.gaps}
         center-focused-column "never"
         preset-column-widths {
-            proportion 0.33333
-            proportion 0.5
-            proportion 0.66667
+            ${lib.concatMapStringsSep "\n        " (p: "proportion ${builtins.toJSON p}") kdl.presetWidths}
         }
         default-column-width { proportion 0.5; }
         focus-ring {
@@ -88,6 +86,9 @@ let
         default-column-width { proportion 0.6; }
         default-window-height { proportion 0.7; }
     }
+
+    // Apps' opening widths (`smudgenix.desktop.windows`: ./window-widths.nix).
+    ${kdl.windowRules desktop.windows}
 
     ${lib.optionalString config.smudgenix.gaming ''
       // Games ask for variable refresh rate, which applies on outputs that

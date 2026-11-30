@@ -18,6 +18,7 @@ in
     ./niri.nix
     ./noctalia.nix
     ./output-scales.nix
+    ./window-widths.nix
     (removed "gnome")
     (removed "defaultSession")
   ];

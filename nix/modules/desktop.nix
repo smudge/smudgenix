@@ -27,6 +27,7 @@ let
         ${kdl.nested (lib.concatStringsSep "\n" input)}
     }''
     ++ lib.optional (cfg.binds != { }) (kdl.binds cfg.binds)
+    ++ lib.optional (widths != { }) (kdl.windowRules widths)
     ++ lib.optional (cfg.niri.extraConfig != "") cfg.niri.extraConfig
   ) + "\n");
 
@@ -35,7 +36,13 @@ let
     cp ${file} $out
   '';
 
-  anything = repeat != { } || cfg.touchpad.tapToClick != null || cfg.binds != { } || cfg.niri.extraConfig != "";
+  # Apps' opening widths, as window rules (after the OS's, so over them); and
+  # which remember, for the OS's service (../../nixos/desktop/window-widths.nix).
+  widths = lib.filterAttrs (_: w: w.width != null) cfg.windows;
+  remembers = cfg.rememberWidths != null || lib.any (w: w.remember != null) (lib.attrValues cfg.windows);
+
+  anything = repeat != { } || cfg.touchpad.tapToClick != null || cfg.binds != { } || widths != { }
+    || cfg.niri.extraConfig != "";
 in
 {
   options.smudgenix.desktop = {
@@ -69,6 +76,31 @@ in
         (They can't remove the OS's binds.)
       '';
     };
+    windows = lib.mkOption {
+      type = lib.types.attrsOf kdl.windowType;
+      default = { };
+      example = lib.literalExpression ''
+        {
+          firefox = { width = 0.66667; remember = true; };
+          obsidian.remember = true;
+          "org.gnome.Calculator".width = 0.33333;
+        }
+      '';
+      description = ''
+        Apps' windows' widths, by app-id (exactly; `niri msg windows` shows
+        open windows'), over the OS's: the width each opens at, and whether
+        it reopens at its last. (Where the OS's desktop is smudgenix's niri.)
+      '';
+    };
+    rememberWidths = lib.mkOption {
+      type = lib.types.nullOr lib.types.bool;
+      default = null;
+      description = ''
+        Whether every app's windows reopen at the width its windows last had,
+        unless its `windows.<app-id>.remember` says otherwise (unset: the
+        OS's). (Just after they open: niri sets it, so they visibly resize.)
+      '';
+    };
     niri.extraConfig = lib.mkOption {
       type = lib.types.lines;
       default = "";
@@ -78,6 +110,14 @@ in
 
   config = lib.mkIf pkgs.stdenv.hostPlatform.isLinux {
     xdg.configFile."niri/smudgenix.kdl" = lib.mkIf anything { source = validated; };
+    xdg.configFile.${kdl.windowsFile} = lib.mkIf remembers {
+      text = kdl.windowsJSON { default = cfg.rememberWidths; inherit (cfg) windows; };
+      onChange = ''
+        if systemctl --user -q is-active niri.service; then
+          systemctl --user restart smudgenix-window-widths.service || true
+        fi
+      '';
+    };
     xdg.configFile."smudgenix/shortcuts.json" = lib.mkIf (cfg.binds != { } || glyphs != { }) {
       text = builtins.toJSON sheet;
     };

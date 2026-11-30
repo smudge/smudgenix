@@ -59,6 +59,15 @@
               # keyRepeat = { delay = 200; rate = 40; };
               # touchpad.tapToClick = true;
               # binds."Mod+T" = ''spawn "alacritty"'';
+              # Apps' window widths, by app-id (`niri msg windows` shows
+              # them): the width each opens at, and whether it reopens at its
+              # last (just after opening, so it visibly resizes). Each home's
+              # own (smudgenix.desktop.windows, in its flake) go over these:
+              # windows = {
+              #   firefox = { width = 0.66667; remember = true; };
+              #   obsidian.remember = true;
+              # };
+              # rememberWidths = true; # every app, but those that say otherwise
               # noctalia.settings.bar.default.position = "bottom";
             };
             # Default apps (installed, and set as defaults for their files):

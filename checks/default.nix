@@ -188,6 +188,32 @@ let
     touch $out
   '';
 
+  # Apps' last widths, on made-up niri events: some apps remembering (one
+  # with a last width already), and all but one. And the windows' rules and
+  # settings, as the OS writes them, are niri's and the service's.
+  window-widths = let
+    kdl = import ../nixos/desktop/niri-kdl.nix { inherit (nixpkgs) lib; };
+    windows = {
+      firefox = { width = 0.66667; remember = true; };
+      "org.gnome.Calculator" = { width = 1; remember = null; };
+      foot = { width = null; remember = false; };
+    };
+  in pkgs.runCommand "smudgenix-window-widths" {
+    nativeBuildInputs = [ pkgs.jq pkgs.diffutils pkgs.niri ];
+    rules = pkgs.writeText "rules.kdl" (kdl.windowRules windows);
+    settings = kdl.windowsJSON { default = false; inherit windows; };
+  } ''
+    tests=${../nixos/desktop/tests}
+    widths() { jq -rn --argjson config "$1" --argjson saved "$2" --argjson gaps ${toString kdl.gaps} \
+      --argjson presets '${builtins.toJSON kdl.presetWidths}' -f ${../nixos/desktop/window-widths.jq} < $tests/windows.events.jsonl; }
+    widths '{"default":false,"remember":{"firefox":true,"obsidian":true,"foot":false}}' '{"firefox":0.66667}' \
+      | diff -u $tests/windows.expected.txt -
+    widths '{"default":true,"remember":{"foot":false}}' '{}' | diff -u $tests/windows.all.expected.txt -
+    niri validate -c $rules
+    [ "$settings" = '{"default":false,"remember":{"firefox":true,"foot":false}}' ] || { echo "settings: $settings"; exit 1; }
+    touch $out
+  '';
+
   # OpenCode's plugins parse, and their imports resolve (bar OpenCode's own),
   # from the store, as the example host's config has them.
   plugins = pkgs.runCommand "smudgenix-opencode-plugins" { nativeBuildInputs = [ pkgs.nodejs pkgs.jq ]; } ''
@@ -208,6 +234,6 @@ in
   ${system} = {
     host = host.config.system.build.toplevel;
     home = home.activationPackage;
-    inherit ai plugins devshells nvidia nextdns output-scales;
+    inherit ai plugins devshells nvidia nextdns output-scales window-widths;
   };
 }

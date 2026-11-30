@@ -1,0 +1,4 @@
+set 11 66.667
+save {"firefox":0.66667,"obsidian":0.33333}
+save {"firefox":0.39717,"obsidian":0.33333}
+set 15 33.333

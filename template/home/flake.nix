@@ -55,6 +55,19 @@
           # smudgenix.desktop.touchpad.tapToClick = true;
           # smudgenix.desktop.keyRepeat = { delay = 250; rate = 30; };
           # smudgenix.desktop.binds."Mod+T" = ''spawn "alacritty"'';
+          # Apps' window widths, by app-id (`niri msg windows` shows open
+          # windows'), as proportions of the screen. `width` is the width it
+          # opens at; `remember` reopens it at the width its windows last had
+          # (just after it opens, so it visibly resizes), with `width` for its
+          # first time:
+          # smudgenix.desktop.windows = {
+          #   firefox = { width = 0.66667; remember = true; };
+          #   obsidian.remember = true;
+          #   "org.gnome.Calculator".width = 0.33333;
+          #   Alacritty.remember = false; # (even with rememberWidths)
+          # };
+          # Or have every app remember, but those that say otherwise:
+          # smudgenix.desktop.rememberWidths = true;
           # And tweaks made in Noctalia's Settings:
           # smudgenix.desktop.noctalia.settings.bar.default.position = "bottom";
         })
