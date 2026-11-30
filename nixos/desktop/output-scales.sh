@@ -1,6 +1,8 @@
 # Keeps $file (which niri's config includes last) up to date with each
 # output's scale (./output-scales.jq): at login, and when outputs come and
-# go. niri reloads its config when the file changes, and only then.
+# go. niri reloads its config when the file changes, and only then. (Not
+# when a mode or scale is changed with `niri msg output`: that lasts only
+# until outputs' config changes, so writing here would undo it.)
 # (Set by Nix: file, vrr, scales.)
 
 mkdir -p "$(dirname "$file")"

@@ -170,7 +170,7 @@ let
     expect() {
       if [ "$2" != "$1" ]; then echo "expected '$1', got '$2'"; exit 1; fi
     }
-    expect "eDP-1:1.875; eDP-2:1.5666666666666667; DP-1:1.5; DP-2:1; HDMI-A-1:1; eDP-3:1.6" \
+    expect "eDP-1:1.875; eDP-2:1.5666666666666667; DP-1:1.5; DP-2:1; HDMI-A-1:1; eDP-3:1.6; DP-4:1.5" \
       "$(jq -r --arg format greeter -f ${jq} $tests/outputs.json)"
     export LC_ALL=C
     expect "DP-2:1; eDP-1:1.875" \

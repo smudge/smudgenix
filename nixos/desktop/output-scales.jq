@@ -14,9 +14,12 @@
 #   format "greeter": the login screen's `[output].scales` instead
 #     ("DP-1:1.5; eDP-1:1.875"), for ./output-scales.nix's greeter session.
 
+# The preferred mode, which niri uses for outputs whose mode isn't set in its
+# config (and only those use these blocks), rather than the current one: a
+# mode set with `niri msg output` lasts only until outputs' config changes,
+# as writing these does, so a scale for it would outlast it.
 def mode:
-  if .current_mode != null then .modes[.current_mode]
-  else (.modes | map(select(.is_preferred)) + .)[0] end;
+  (.modes | map(select(.is_preferred)) + .)[0];
 
 def ideal($mode):
   ((.physical_size[0] | . * .) + (.physical_size[1] | . * .) | sqrt / 25.4) as $inches

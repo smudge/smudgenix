@@ -18,3 +18,6 @@ output "HDMI-A-1" {
 output "eDP-3" {
     scale 1.6
 }
+output "DP-4" {
+    scale 1.5
+}
