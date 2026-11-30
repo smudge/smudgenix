@@ -88,8 +88,9 @@ let
     if devshell_resolve ruby@latest 2>/dev/null; then echo "took ruby@latest"; exit 1; fi
     touch $out
   '';
-  # smx ai's normalizer, on recorded (and made-up) server events, and
-  # its decision log's fold, on a made-up log.
+  # smx ai's normalizer, on recorded (and made-up) server events, its
+  # decision log's fold, on a made-up log, and which TUI tabs it shows, on a
+  # made-up tabs.json.
   ai = pkgs.runCommand "smx-ai-tests" { nativeBuildInputs = [ pkgs.jq pkgs.diffutils ]; } ''
     for events in ${../ai/tests}/*.events.jsonl; do
       expected=''${events%.events.jsonl}.expected.jsonl
@@ -99,6 +100,11 @@ let
     for log in ${../ai/tests}/*.fold.json; do
       echo "$(basename "$log")"
       jq -c -f ${../ai/decisions.jq} "$log" | diff -u "''${log%.json}.expected.json" -
+    done
+    for state in ${../ai/tests}/*.state.json; do
+      echo "$(basename "$state")"
+      jq -c --argjson roots "$(cat "''${state%.state.json}.roots.json")" -f ${../ai/tabs.jq} "$state" \
+        | diff -u "''${state%.json}.expected.json" -
     done
     touch $out
   '';

@@ -1,0 +1,7 @@
+{"global":{"tabs":[],"unread":{}},"cwd":{
+  "/home/example/src/project":{"tabs":[{"sessionID":"ses_a","title":"Refactor the parser"},{"sessionID":"ses_c","title":"Explore"}],"unread":{}},
+  "/home/example/.local/share/stacks/project-1/t1":{"tabs":[{"sessionID":"ses_w","title":"In a worktree, long closed"}],"unread":{}},
+  "/home/example/src/project/lib":{"tabs":[{"sessionID":"ses_s","title":"In a subfolder"}],"unread":{}},
+  "/home/example/gone":{"tabs":[{"sessionID":"ses_g","title":"In a folder that's gone"}],"unread":{}},
+  "/home/example/.config":{"tabs":[],"unread":{}},
+  "/home/example/notes":{"tabs":[{"sessionID":"ses_n","title":"Notes"}],"unread":{}}}}

@@ -240,7 +240,7 @@ tuis() {
 
 # watch's TUIs, while it runs: whenever they change (and at first).
 # The TUIs' tabs, as an smx.tabs: for each project's folder, the sessions in
-# the tabs of the TUIs started in it (or in a folder of it), in order.
+# its window's TUI's tabs, in order (see ./tabs.jq).
 # (OpenCode keeps them in $tabs_file, for each folder a TUI's started in.)
 tabs_file="${XDG_STATE_HOME:-$HOME/.local/state}/opencode/latest/tui/tabs.json"
 tabs() {
@@ -251,9 +251,7 @@ tabs() {
     [ -d "$dir" ] && [ "$dir" != "$probe_dir" ] || continue
     root_by=$(jq -c --arg d "$dir" --arg r "$(root_of "$dir")" '. + {($d): $r}' <<<"$root_by")
   done <<<"$dirs"
-  jq -c --argjson roots "$root_by" '{type: "smx.tabs", tabs: (reduce ((.cwd // {}) | to_entries[]) as $e ({};
-      if $roots[$e.key] == null then . else .[$roots[$e.key]] += [$e.value.tabs[]? | {id: .sessionID, title}] end)
-    | with_entries(select(.value != [])))}' "$tabs_file" 2>/dev/null || echo '{"type":"smx.tabs","tabs":{}}'
+  jq -c --argjson roots "$root_by" -f "$tabs_filter" "$tabs_file" 2>/dev/null || echo '{"type":"smx.tabs","tabs":{}}'
 }
 
 # watch's projects and tabs, while it runs: at first, and whenever they change.
@@ -664,14 +662,24 @@ new_thread() {
   [ -z "${NIRI_SOCKET:-}" ] || open_session "$session"
 }
 
-# The folder of the TUI whose tabs have a session's, if any.
+# The folders of the TUIs whose tabs have a session's.
+tab_dirs() {
+  jq -r --arg id "$1" '.cwd // {} | to_entries[] | select(any(.value.tabs[]?; .sessionID == $id)) | .key' "$tabs_file" 2>/dev/null || true
+}
+
+# The project folder whose window's TUI has a session's tab, if any (the
+# tabs Mod+A shows: see ./tabs.jq).
 tab_dir() {
-  jq -r --arg id "$1" 'first(.cwd // {} | to_entries[] | select(any(.value.tabs[]?; .sessionID == $id)) | .key) // empty' "$tabs_file" 2>/dev/null || true
+  local dir
+  while IFS= read -r dir; do
+    if [ -n "$dir" ] && [ "$(root_of "$dir")" = "$dir" ]; then echo "$dir"; return; fi
+  done <<<"$(tab_dirs "$1")"
+  return 0
 }
 
 # close --tab: closes a session's tab (it's still there, to open again), in
-# the TUIs that have it: its project's own (started, in the background, if
-# it's not running), or one you started in its folder.
+# its project's window's TUI (started, in the background, if it's not
+# running).
 close_tab() {
   local session=$1 dir tui started i
   dir=$(tab_dir "$session")
@@ -682,10 +690,7 @@ close_tab() {
     sleep 0.5
     if [ -z "$(tab_dir "$session")" ]; then echo "${G}✓${N} Closed its tab"; return; fi
     # (No TUI there took it: the project's own, started.)
-    if [ "$i" -eq 3 ]; then
-      [ "$(root_of "$dir")" = "$dir" ] || die "its tab is in a TUI started in $dir: close it there"
-      project_tui "$dir"
-    fi
+    [ "$i" -ne 3 ] || project_tui "$dir"
   done
   die "its TUI didn't close its tab"
 }
@@ -715,9 +720,10 @@ close_thread() {
   server_curl -sf --max-time 10 -X PATCH -H 'Content-Type: application/json' -d '{"archived": true}' \
     "$(server_url)/api/session/$session" >/dev/null || die "couldn't close session $session"
   echo "${G}✓${N} Closed: $(jq -r '.title // .id' <<<"$sess")"
-  # (And its tab, in the TUI that has it, if that's running.)
-  dir=$(tab_dir "$session")
-  [ -z "$dir" ] || tell_tuis close "$dir" "$session" || true
+  # (And its tabs, in the TUIs that have it, if they're running.)
+  while IFS= read -r dir; do
+    [ -z "$dir" ] || tell_tuis close "$dir" "$session" || true
+  done <<<"$(tab_dirs "$session")"
 }
 
 # A folder's project, as watch names them: its repository's (main checkout's)
