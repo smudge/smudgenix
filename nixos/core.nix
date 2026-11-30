@@ -9,6 +9,10 @@
   nixpkgs.config.allowUnfree = true;
   hardware.enableRedistributableFirmware = lib.mkDefault true;
 
+  # Compressed swap in RAM, so memory pressure (a big build, a runaway app)
+  # slows things down before the OOM killer steps in. Hosts can turn it off.
+  zramSwap.enable = lib.mkDefault true;
+
   # Support flakes, and go flake-only (no channels; <nixpkgs> resolves to
   # the system's flake nixpkgs):
   nix = {

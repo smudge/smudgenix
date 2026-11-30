@@ -84,9 +84,12 @@
           # "legacy_580" for GTX 9xx and 10xx cards):
           # hardware.nvidia.branch = "beta";
           # Variable refresh rate, on outputs that support it (`niri msg
-          # outputs`), for games (smudgenix.gaming) to use:
+          # outputs`), for games (smudgenix.gaming) to use; and a laptop's
+          # built-in display, at its scale (2 is pixel-exact on most hiDPI
+          # panels):
           # smudgenix.desktop.niri.extraConfig = ''
           #   output "DP-1" { variable-refresh-rate on-demand=true; }
+          #   output "eDP-1" { scale 2; variable-refresh-rate on-demand=true; }
           # '';
         })
       ];
