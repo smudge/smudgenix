@@ -65,7 +65,7 @@
               # own (smudgenix.desktop.windows, in its flake) go over these:
               # windows = {
               #   firefox = { width = 0.66667; remember = true; };
-              #   obsidian.remember = true;
+              #   "md.obsidian.Obsidian".remember = true;
               # };
               # rememberWidths = true; # every app, but those that say otherwise
               # noctalia.settings.bar.default.position = "bottom";

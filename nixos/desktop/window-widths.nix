@@ -8,7 +8,7 @@
 #
 #   smudgenix.desktop.windows = {
 #     firefox = { width = 0.66667; remember = true; };
-#     obsidian.remember = true;
+#     "md.obsidian.Obsidian".remember = true;
 #     "org.gnome.Calculator".width = 0.33333;
 #   };
 #
@@ -40,7 +40,7 @@ in
       example = lib.literalExpression ''
         {
           firefox = { width = 0.66667; remember = true; };
-          obsidian.remember = true;
+          "md.obsidian.Obsidian".remember = true;
         }
       '';
       description = ''
