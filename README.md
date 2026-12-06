@@ -106,6 +106,14 @@ drive named DOXIE when it's plugged in and switched on. For the rest, NAPS2
 imports either one's scans to crop, rotate, deskew, adjust colours, reorder
 and combine pages, and saves searchable (OCR'd) PDFs.
 
+`smudgenix.naps2.enable` (on with `doxie`) installs NAPS2 with smudgenix's
+defaults: pages kept across restarts until deleted (never on save), searchable
+PDFs by Tesseract's "Best" English model, and files named by date and time
+(`2026-12-06-14_30_05.pdf`). Anything changed in NAPS2's Settings still wins.
+`smudgenix.naps2.settings` adds or changes defaults, by the element names in
+`~/.config/naps2/config.xml` (e.g. `{ OcrMode = "Fast"; PdfSettings.Compat =
+"PdfA2B"; }`).
+
 With a [NextDNS](https://nextdns.io/) subscription,
 `smudgenix.nextdns.profile = "<id>"` (from `<id>.dns.nextdns.io`) sends all
 of the host's DNS through that profile, over DNS-over-HTTPS, and nothing to

@@ -77,8 +77,10 @@ in
       };
     };
 
+    # (./naps2.nix.)
+    smudgenix.naps2.enable = true;
+
     environment.systemPackages = [
-      pkgs.naps2
       (pkgs.makeDesktopItem {
         name = "doxie-scanner";
         desktopName = "Doxie Scanner";
