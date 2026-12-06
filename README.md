@@ -95,6 +95,16 @@ and Luciole leaves out thumbnails, previews and file details there (as on any
 network drive). Opening a file, or anything that reads them all (`grep -r`,
 `git status` in a repo inside it, another file manager's thumbnails), does.
 
+`smudgenix.doxie.enable` sets up Doxie scanners without Doxie's app. A
+Doxie Pro DX400 scans from the browser ("Doxie Scanner" in the launcher, or
+http://localhost:8740) with
+[doxie-scanner](https://github.com/andiapps-dev/doxie-scanner), which
+crops, straightens and turns pages upright, reorders them and exports PDFs.
+Its own button also starts a scan. A Doxie Go SE's SD card shows up as a
+drive named DOXIE when it's plugged in and switched on. For the rest, NAPS2
+imports either one's scans to crop, rotate, deskew, adjust colours, reorder
+and combine pages, and saves searchable (OCR'd) PDFs.
+
 With a [NextDNS](https://nextdns.io/) subscription,
 `smudgenix.nextdns.profile = "<id>"` (from `<id>.dns.nextdns.io`) sends all
 of the host's DNS through that profile, over DNS-over-HTTPS, and nothing to

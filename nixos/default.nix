@@ -25,6 +25,7 @@ let
       ./smx.nix
       ./gaming.nix
       ./dropbox.nix
+      ./doxie.nix
     ];
   };
 in
