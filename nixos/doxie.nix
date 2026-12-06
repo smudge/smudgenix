@@ -1,9 +1,10 @@
 # Doxie scanners, without Doxie's (Windows/macOS-only) app:
 #
 # - Doxie Pro DX400 (USB 2740:000c): scanned from the browser with
-#   ./doxie-scanner.nix, as each user's `doxie-scanner` service, which
-#   crops, straightens and turns pages upright, reorders them, and exports
-#   PDFs. The scanner's own button starts a scan too.
+#   ./doxie-scanner.nix, as each user's `doxie-scanner` service (started by
+#   the launcher's "Doxie Scanner"), which crops, straightens and turns
+#   pages upright, reorders them, and exports PDFs. While it runs, the
+#   scanner's own button starts a scan too.
 # - Doxie Go SE DX255: scans to its SD card, which shows up as a USB drive
 #   (named DOXIE) when it's plugged in and switched on. (Don't scan while
 #   it's mounted: the scanner can't write to the card then.)
@@ -17,6 +18,25 @@ let
   cfg = config.smudgenix.doxie;
   doxie-scanner = pkgs.callPackage ./doxie-scanner.nix { };
   url = "http://localhost:${toString cfg.port}";
+
+  # The launcher's "Doxie Scanner": starts the service (if it isn't
+  # running), waits for it to answer, then opens it in the browser.
+  launcher = pkgs.writeShellApplication {
+    name = "doxie-scanner-open";
+    runtimeInputs = [ pkgs.systemd pkgs.curl pkgs.xdg-utils pkgs.libnotify ];
+    text = ''
+      systemctl --user start doxie-scanner.service
+      for _ in $(seq 50); do
+        if curl -sf -o /dev/null ${url}/api/version; then
+          exec xdg-open ${url}
+        fi
+        sleep 0.1
+      done
+      notify-send -i scanner "Doxie Scanner didn't start" \
+        "journalctl --user -u doxie-scanner says why."
+      exit 1
+    '';
+  };
 in
 {
   options.smudgenix.doxie = {
@@ -37,10 +57,11 @@ in
       '')
     ];
 
+    # Not started at login: the launcher starts it, and it runs until
+    # logout (or `systemctl --user stop doxie-scanner`).
     systemd.user.services.doxie-scanner = {
       description = "Doxie Pro DX400 web app";
       unitConfig.ConditionUser = "!@system";
-      wantedBy = [ "graphical-session.target" ];
       partOf = [ "graphical-session.target" ];
       after = [ "graphical-session.target" ];
       environment = {
@@ -63,7 +84,7 @@ in
         desktopName = "Doxie Scanner";
         genericName = "Document Scanner";
         comment = "Scan with the Doxie Pro DX400";
-        exec = "xdg-open ${url}";
+        exec = lib.getExe launcher;
         icon = "scanner";
         categories = [ "Graphics" "Scanning" ];
       })
