@@ -103,7 +103,12 @@ crops, straightens and turns pages upright, reorders them and exports PDFs.
 starts it; it stops once its page has been closed for 15 minutes
 (`doxie.idleTimeout`). While it runs, the scanner's own button also starts a
 scan. A Doxie Go SE's SD card shows up as a
-drive named DOXIE when it's plugged in and switched on. For the rest, NAPS2
+drive named DOXIE when it's plugged in and switched on; with
+`doxie.importTo = "Scans"`, plugging it in moves its scans to `~/Scans`
+instead, named by when they were scanned (`2026-12-06_143005.jpg`, then
+`_2`, `_3`, ... in the same second), deleting each from the card only once
+its copy is on disk and matches it, then ejects the card and says so. Any
+that fail stay on the card. For the rest, NAPS2
 imports either one's scans to crop, rotate, deskew, adjust colours, reorder
 and combine pages, and saves searchable (OCR'd) PDFs.
 

@@ -30,6 +30,12 @@ let
     done
     exit 1
   '';
+
+  importScans = pkgs.writeShellApplication {
+    name = "doxie-import";
+    runtimeInputs = with pkgs; [ udisks util-linux findutils coreutils diffutils libnotify ];
+    text = builtins.readFile ./doxie-import.sh;
+  };
 in
 {
   options.smudgenix.doxie = {
@@ -44,16 +50,47 @@ in
       default = "15min";
       description = "How long the DX400's web app runs after its last connection (its page closed).";
     };
+    importTo = lib.mkOption {
+      type = lib.types.nullOr lib.types.str;
+      default = null;
+      example = "Scans";
+      description = ''
+        A folder, in the home folder, to move a Doxie Go's scans to whenever
+        its SD card is plugged in, each named by when it was scanned
+        (2026-12-06_143005.jpg, then _2, _3, ... in the same second). Each is
+        deleted from the card once its copy is on disk and matches it; any
+        that fail stay on the card. Null: left on it.
+      '';
+    };
+    cardLabel = lib.mkOption {
+      type = lib.types.str;
+      default = "DOXIE";
+      description = "The Doxie Go's SD card's (filesystem) label, as it's recognised by.";
+    };
   };
 
   config = lib.mkIf cfg.enable {
     # The DX400 is opened by whoever's logged in at the seat. (Before
-    # 73-seat-late.rules, which turns the uaccess tag into an ACL.)
+    # 73-seat-late.rules, which turns the uaccess tag into an ACL.) And a
+    # Doxie Go's card, when it's plugged in, emptied into importTo by each
+    # logged-in user's doxie-import@<device> (below).
     services.udev.packages = [
-      (pkgs.writeTextDir "lib/udev/rules.d/70-doxie.rules" ''
+      (pkgs.writeTextDir "lib/udev/rules.d/70-doxie.rules" (''
         SUBSYSTEM=="usb", ATTR{idVendor}=="2740", ATTR{idProduct}=="000c", TAG+="uaccess"
-      '')
+      '' + lib.optionalString (cfg.importTo != null) ''
+        ACTION=="add", SUBSYSTEM=="block", ENV{ID_FS_USAGE}=="filesystem", ENV{ID_FS_LABEL}=="${cfg.cardLabel}", TAG+="systemd", ENV{SYSTEMD_USER_WANTS}+="doxie-import@%k.service"
+      ''))
     ];
+
+    systemd.user.services."doxie-import@" = lib.mkIf (cfg.importTo != null) {
+      description = "Move the Doxie Go's scans on %I to ~/${cfg.importTo}";
+      unitConfig.ConditionUser = "!@system";
+      environment.DOXIE_INBOX = "%h/${cfg.importTo}";
+      serviceConfig = {
+        Type = "oneshot";
+        ExecStart = "${lib.getExe importScans} %I";
+      };
+    };
 
     # Started on demand: the first connection to cfg.port starts a proxy
     # (doxie-scanner) in front of the app (doxie-scanner-server). The proxy
