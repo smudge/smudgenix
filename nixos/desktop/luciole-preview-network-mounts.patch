@@ -1,0 +1,230 @@
+diff --git a/src/thumbnails/metadata_probe.cpp b/src/thumbnails/metadata_probe.cpp
+index 0358bd5..5053911 100644
+--- a/src/thumbnails/metadata_probe.cpp
++++ b/src/thumbnails/metadata_probe.cpp
+@@ -2,6 +2,7 @@
+ 
+ #include "fs/entry_access.h"
+ #include "fs/gio_interop.h"
++#include "fs/native_listing.h"
+ #include "fs/posix_fd.h"
+ #include "i18n/i18n.h"
+ #include "imaging/image_limits.h"
+@@ -225,7 +226,8 @@ namespace {
+ } // namespace
+ 
+ luciole::MetadataFields luciole::probePreviewMetadata(
+-    const DirectoryEntry& entry, ThumbnailOptions options, GCancellable* cancel, TimeFormat timeFormat
++    const DirectoryEntry& entry, ThumbnailOptions options, GCancellable* cancel, TimeFormat timeFormat,
++    const std::function<bool(const std::string& path)>& network
+ ) {
+   const auto location = entry.location();
+   const auto path = location.nativePath();
+@@ -264,12 +266,7 @@ luciole::MetadataFields luciole::probePreviewMetadata(
+       || (!image && !media && !launcher && mime != "application/pdf")) {
+     return fields;
+   }
+-  const GioPtr<GFileInfo> filesystem(
+-      g_file_query_filesystem_info(gioFile(location).get(), G_FILE_ATTRIBUTE_FILESYSTEM_REMOTE, cancel, nullptr)
+-  );
+-  if (!filesystem
+-      || !g_file_info_has_attribute(filesystem.get(), G_FILE_ATTRIBUTE_FILESYSTEM_REMOTE)
+-      || g_file_info_get_attribute_boolean(filesystem.get(), G_FILE_ATTRIBUTE_FILESYSTEM_REMOTE)) {
++  if (network ? network(*path) : networkFilesystem(*path)) {
+     return fields;
+   }
+   const Fd input(::open(path->c_str(), O_RDONLY | O_NOFOLLOW | O_NONBLOCK | O_CLOEXEC));
+diff --git a/src/thumbnails/metadata_probe.h b/src/thumbnails/metadata_probe.h
+index 4a573e4..463f87b 100644
+--- a/src/thumbnails/metadata_probe.h
++++ b/src/thumbnails/metadata_probe.h
+@@ -3,13 +3,15 @@
+ #include "model/directory_options.h"
+ #include "thumbnails/preview_metadata.h"
+ 
++#include <functional>
+ #include <gio/gio.h>
++#include <string>
+ 
+ namespace luciole {
+   // Worker-only source validation and bounded format providers. Missing information is omitted.
+   MetadataFields probePreviewMetadata(
+       const DirectoryEntry& entry, ThumbnailOptions options, GCancellable* cancel,
+-      TimeFormat timeFormat = TimeFormat::Hour24
++      TimeFormat timeFormat = TimeFormat::Hour24, const std::function<bool(const std::string& path)>& network = {}
+   );
+   MetadataFields parseMediaMetadata(std::string_view data);
+   MetadataFields parsePdfMetadata(std::string_view data);
+diff --git a/src/thumbnails/preview_metadata.cpp b/src/thumbnails/preview_metadata.cpp
+index 3ea2653..c09e13e 100644
+--- a/src/thumbnails/preview_metadata.cpp
++++ b/src/thumbnails/preview_metadata.cpp
+@@ -26,6 +26,7 @@ struct luciole::PreviewMetadataService::State : std::enable_shared_from_this<Sta
+   std::optional<DirectoryEntry> entry;
+   ThumbnailOptions options;
+   TimeFormat timeFormat = TimeFormat::Hour24;
++  std::function<bool(const std::string& path)> network;
+   MetadataFields fields;
+   CancelToken cancel;
+   std::function<void()> changed;
+@@ -47,8 +48,8 @@ struct luciole::PreviewMetadataService::State : std::enable_shared_from_this<Sta
+     cancel = CancelToken{};
+     runJob<MetadataFields>(
+         cancel,
+-        [source = *entry, options = options, timeFormat = timeFormat, token = cancel] {
+-          return probePreviewMetadata(source, options, gioCancellable(token), timeFormat);
++        [source = *entry, options = options, timeFormat = timeFormat, network = network, token = cancel] {
++          return probePreviewMetadata(source, options, gioCancellable(token), timeFormat, network);
+         },
+         [self = shared_from_this(), serial = serial](auto reply) {
+           self->running = false;
+@@ -64,7 +65,10 @@ struct luciole::PreviewMetadataService::State : std::enable_shared_from_this<Sta
+   }
+ };
+ 
+-luciole::PreviewMetadataService::PreviewMetadataService() : m_state(std::make_shared<State>()) {}
++luciole::PreviewMetadataService::PreviewMetadataService(std::function<bool(const std::string& path)> network)
++    : m_state(std::make_shared<State>()) {
++  m_state->network = std::move(network);
++}
+ luciole::PreviewMetadataService::~PreviewMetadataService() {
+   m_state->alive = false;
+   m_state->changed = {};
+diff --git a/src/thumbnails/preview_metadata.h b/src/thumbnails/preview_metadata.h
+index 657a899..ff98fdd 100644
+--- a/src/thumbnails/preview_metadata.h
++++ b/src/thumbnails/preview_metadata.h
+@@ -25,7 +25,7 @@ namespace luciole {
+   // One metadata probe and one replaceable latest request. Image-size changes do not reprobe a source.
+   class PreviewMetadataService {
+   public:
+-    PreviewMetadataService();
++    explicit PreviewMetadataService(std::function<bool(const std::string& path)> network = {});
+     ~PreviewMetadataService();
+     PreviewMetadataService(const PreviewMetadataService&) = delete;
+     PreviewMetadataService& operator=(const PreviewMetadataService&) = delete;
+diff --git a/src/thumbnails/preview_service.cpp b/src/thumbnails/preview_service.cpp
+index f003505..494a8c2 100644
+--- a/src/thumbnails/preview_service.cpp
++++ b/src/thumbnails/preview_service.cpp
+@@ -42,19 +42,17 @@ namespace {
+     bool shown = false;
+     std::shared_ptr<const std::vector<luciole::PreviewHighlightSpan>> highlights = nullptr;
+   };
+-  TextResult readText(const luciole::DirectoryEntry& entry, GCancellable* cancel) {
++  TextResult readText(
++      const luciole::DirectoryEntry& entry, const luciole::ThumbnailService::NetworkFilesystemCheck& network,
++      GCancellable* cancel
++  ) {
+     using namespace luciole;
+     const auto location = entry.location();
+     const auto path = location.nativePath();
+     if (!path) {
+       return {{}, i18n::tr("preview.status.remote-file")};
+     }
+-    const GioPtr<GFileInfo> fs(
+-        g_file_query_filesystem_info(gioFile(location).get(), G_FILE_ATTRIBUTE_FILESYSTEM_REMOTE, cancel, nullptr)
+-    );
+-    if (!fs
+-        || !g_file_info_has_attribute(fs.get(), G_FILE_ATTRIBUTE_FILESYSTEM_REMOTE)
+-        || g_file_info_get_attribute_boolean(fs.get(), G_FILE_ATTRIBUTE_FILESYSTEM_REMOTE)) {
++    if (network(*path)) {
+       return {{}, i18n::tr("preview.status.remote-file")};
+     }
+     struct File {
+@@ -177,9 +175,11 @@ namespace {
+ } // namespace
+ 
+ struct luciole::PreviewService::State : std::enable_shared_from_this<State> {
+-  explicit State(ThumbnailService& shared) : thumbnails(shared) {}
++  explicit State(ThumbnailService& shared)
++      : thumbnails(shared), network(shared.networkFilesystemCheck()), metadata(network) {}
+   PreviewSnapshot view;
+   ThumbnailService& thumbnails;
++  const ThumbnailService::NetworkFilesystemCheck network;
+   PreviewMetadataService metadata;
+   FolderTotalsService totals;
+   std::shared_ptr<const FileIconImage> pendingImage;
+@@ -255,7 +255,8 @@ struct luciole::PreviewService::State : std::enable_shared_from_this<State> {
+     ));
+     g_task_set_task_data(task.get(), work, [](gpointer p) { delete static_cast<Work*>(p); });
+     g_task_run_in_thread(task.get(), [](GTask* task, gpointer, gpointer data, GCancellable* cancel) {
+-      auto result = std::make_unique<TextResult>(readText(static_cast<Work*>(data)->entry, cancel));
++      const auto& work = *static_cast<Work*>(data);
++      auto result = std::make_unique<TextResult>(readText(work.entry, work.owner->network, cancel));
+       g_task_return_pointer(task, result.release(), [](gpointer p) { delete static_cast<TextResult*>(p); });
+     });
+   }
+diff --git a/src/thumbnails/thumbnail_service.cpp b/src/thumbnails/thumbnail_service.cpp
+index 077ccd8..7342605 100644
+--- a/src/thumbnails/thumbnail_service.cpp
++++ b/src/thumbnails/thumbnail_service.cpp
+@@ -90,13 +90,19 @@ namespace {
+     ThumbnailStore store;
+     const auto location = source.location();
+     const auto native = location.nativePath();
++    const auto readCached = [&] {
++      if (!source.modifiedSeconds) {
++        return;
++      }
++      if (auto cached = store.read(
++              location.uri(), side, *source.modifiedSeconds, source.size, {}, purpose == ThumbnailPurpose::Thumbnail
++          )) {
++        result.image.pixels = std::make_shared<const LoadedImageFile>(std::move(cached->image));
++      }
++    };
+     if (!native) {
+-      if (options.policy == ThumbnailPolicy::All && source.modifiedSeconds) {
+-        if (auto cached = store.read(
+-                location.uri(), side, *source.modifiedSeconds, source.size, {}, purpose == ThumbnailPurpose::Thumbnail
+-            )) {
+-          result.image.pixels = std::make_shared<const LoadedImageFile>(std::move(cached->image));
+-        }
++      if (options.policy == ThumbnailPolicy::All || purpose == ThumbnailPurpose::Preview) {
++        readCached();
+       }
+       return result;
+     }
+@@ -104,6 +110,9 @@ namespace {
+       return result;
+     }
+     if (options.policy == ThumbnailPolicy::Local && networkFilesystem(*native)) {
++      if (purpose == ThumbnailPurpose::Preview) {
++        readCached();
++      }
+       return result;
+     }
+     const bool media = mime.starts_with("video/") || mime.starts_with("audio/");
+@@ -565,8 +574,8 @@ struct luciole::ThumbnailService::State : std::enable_shared_from_this<State> {
+         nullptr
+     ));
+     auto requestOptions = options;
+-    if (item.purpose == ThumbnailPurpose::Preview) {
+-      requestOptions.policy = ThumbnailPolicy::All;
++    if (item.purpose == ThumbnailPurpose::Preview && requestOptions.policy == ThumbnailPolicy::Never) {
++      requestOptions.policy = ThumbnailPolicy::Local;
+     }
+     g_task_set_task_data(
+         task.get(),
+@@ -627,6 +636,9 @@ luciole::ThumbnailService::ThumbnailService(NetworkFilesystemCheck networkFilesy
+   m_state->networkFilesystem = std::move(networkFilesystem);
+   m_state->discoverThumbnailers();
+ }
++luciole::ThumbnailService::NetworkFilesystemCheck luciole::ThumbnailService::networkFilesystemCheck() const {
++  return m_state->networkFilesystem;
++}
+ std::size_t luciole::ThumbnailService::decoders() {
+   static const std::size_t count = std::clamp<std::size_t>(std::thread::hardware_concurrency() / 4, 2, 6);
+   return count;
+diff --git a/src/thumbnails/thumbnail_service.h b/src/thumbnails/thumbnail_service.h
+index e7276eb..2f87e1a 100644
+--- a/src/thumbnails/thumbnail_service.h
++++ b/src/thumbnails/thumbnail_service.h
+@@ -18,6 +18,7 @@ namespace luciole {
+     using NetworkFilesystemCheck = std::function<bool(const std::string& path)>;
+     ThumbnailService();
+     explicit ThumbnailService(NetworkFilesystemCheck networkFilesystem);
++    NetworkFilesystemCheck networkFilesystemCheck() const;
+     // Concurrent decoder helpers: a quarter of the CPUs, at least two and at most six.
+     static std::size_t decoders();
+     ~ThumbnailService();

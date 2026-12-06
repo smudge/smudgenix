@@ -43,6 +43,8 @@
   stb,
   ffmpeg,
   ffmpegthumbnailer,
+  bat,
+  bubblewrap,
   poppler-utils,
   _7zz,
   nlohmann_json,
@@ -101,13 +103,13 @@ let
 in
 stdenv.mkDerivation (finalAttrs: {
   pname = "luciole";
-  version = "0.1.0-unstable-2026-11-28";
+  version = "0.1.0-unstable-2026-12-06";
 
   src = fetchFromGitHub {
     owner = "noctalia-dev";
     repo = "luciole";
-    rev = "2a4e92045a3ddabd32568b1b792279e036a9080f";
-    hash = "sha256-0rbf5hWjTVpObU302XRgiM7l0lLrCpkAvdwKZw4Hpp4=";
+    rev = "816e6c0e5998f6989dc5ab16f7e43efc22a4ce0e";
+    hash = "sha256-VXW5IxwL8vK748VCqZnlLzfVN6/McdZfIsAzXqrbIMU=";
   };
 
   nativeBuildInputs = [
@@ -151,20 +153,7 @@ stdenv.mkDerivation (finalAttrs: {
     tomlplusplus
   ];
 
-  # The preview pane's text and its details (an image's size, a video's
-  # length) are only read from local files, as thumbnails are: by Luciole's
-  # own test too, not just GIO's filesystem::remote, which leaves out FUSE
-  # network mounts like rclone's (so selecting a file there would download
-  # it).
-  postPatch = ''
-    for f in src/thumbnails/preview_service.cpp src/thumbnails/metadata_probe.cpp; do
-      substituteInPlace "$f" \
-        --replace-fail '#include "fs/gio_interop.h"' '#include "fs/gio_interop.h"
-    #include "fs/native_listing.h"' \
-        --replace-fail 'G_FILE_ATTRIBUTE_FILESYSTEM_REMOTE)) {' \
-          'G_FILE_ATTRIBUTE_FILESYSTEM_REMOTE) || luciole::networkFilesystem(*path)) {'
-    done
-  '';
+  patches = [ ./luciole-preview-network-mounts.patch ];
 
   # GNU LTO archives need the compiler's plugin-aware tools.
   preConfigure = lib.optionalString stdenv.cc.isGNU ''
@@ -180,6 +169,8 @@ stdenv.mkDerivation (finalAttrs: {
           xdg-terminal-exec
           ffmpeg
           ffmpegthumbnailer
+          bat
+          bubblewrap
           poppler-utils
           _7zz
         ]
