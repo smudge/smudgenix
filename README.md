@@ -99,9 +99,10 @@ network drive). Opening a file, or anything that reads them all (`grep -r`,
 Doxie Pro DX400 scans from the browser with
 [doxie-scanner](https://github.com/andiapps-dev/doxie-scanner), which
 crops, straightens and turns pages upright, reorders them and exports PDFs.
-"Doxie Scanner" in the launcher starts it and opens it (at
-http://localhost:8740); it then runs until logout, or `systemctl --user stop
-doxie-scanner`. While it runs, the scanner's own button also starts a scan. A Doxie Go SE's SD card shows up as a
+"Doxie Scanner" in the launcher opens it (at http://localhost:8740), which
+starts it; it stops once its page has been closed for 15 minutes
+(`doxie.idleTimeout`). While it runs, the scanner's own button also starts a
+scan. A Doxie Go SE's SD card shows up as a
 drive named DOXIE when it's plugged in and switched on. For the rest, NAPS2
 imports either one's scans to crop, rotate, deskew, adjust colours, reorder
 and combine pages, and saves searchable (OCR'd) PDFs.
