@@ -24,6 +24,7 @@ let
       ./userland.nix
       ./smx.nix
       ./gaming.nix
+      ./dropbox.nix
     ];
   };
 in

@@ -151,6 +151,21 @@ stdenv.mkDerivation (finalAttrs: {
     tomlplusplus
   ];
 
+  # The preview pane's text and its details (an image's size, a video's
+  # length) are only read from local files, as thumbnails are: by Luciole's
+  # own test too, not just GIO's filesystem::remote, which leaves out FUSE
+  # network mounts like rclone's (so selecting a file there would download
+  # it).
+  postPatch = ''
+    for f in src/thumbnails/preview_service.cpp src/thumbnails/metadata_probe.cpp; do
+      substituteInPlace "$f" \
+        --replace-fail '#include "fs/gio_interop.h"' '#include "fs/gio_interop.h"
+    #include "fs/native_listing.h"' \
+        --replace-fail 'G_FILE_ATTRIBUTE_FILESYSTEM_REMOTE)) {' \
+          'G_FILE_ATTRIBUTE_FILESYSTEM_REMOTE) || luciole::networkFilesystem(*path)) {'
+    done
+  '';
+
   # GNU LTO archives need the compiler's plugin-aware tools.
   preConfigure = lib.optionalString stdenv.cc.isGNU ''
     export AR="${stdenv.cc.cc}/bin/gcc-ar"

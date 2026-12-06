@@ -70,6 +70,31 @@ on Wayland, gamemode, gamescope, MangoHud and ntsync; games turn on variable
 refresh rate on displays that support it (unless a display's own block
 leaves it out).
 
+`smudgenix.dropbox.enable = true` mounts each user's Dropbox at `~/Dropbox`,
+with [rclone](https://rclone.org/) (no Dropbox client). The whole tree is
+there at once, and a file is only downloaded when something opens it; what's
+saved or copied in uploads in the background, and changes from elsewhere show
+up within a minute or so. Opened files stay cached in `~/.cache/rclone` (up to
+`dropbox.cacheSize`, default `"10G"`), for a while. Link each user's account
+once, after the rebuild (it opens a browser to sign in), then start the mount
+(it starts on its own at every login after that):
+
+```bash
+rclone config create dropbox dropbox
+systemctl --user start dropbox
+```
+
+Until then the `dropbox` service is skipped. `dropbox.mountPoint` (in the home
+folder, and empty) and `dropbox.remote` (another rclone remote's name) change
+what's mounted where; `dropbox.extraArgs` adds `rclone mount` flags. If it
+won't mount, `systemctl --user status dropbox` and `journalctl --user -u
+dropbox` say why.
+
+Browsing it doesn't download anything: `ls`/`eza` only read names and sizes,
+and Luciole leaves out thumbnails, previews and file details there (as on any
+network drive). Opening a file, or anything that reads them all (`grep -r`,
+`git status` in a repo inside it, another file manager's thumbnails), does.
+
 With a [NextDNS](https://nextdns.io/) subscription,
 `smudgenix.nextdns.profile = "<id>"` (from `<id>.dns.nextdns.io`) sends all
 of the host's DNS through that profile, over DNS-over-HTTPS, and nothing to
