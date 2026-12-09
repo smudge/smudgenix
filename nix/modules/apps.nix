@@ -3,7 +3,25 @@
 lib.mkIf config.smudgenix.apps.enable {
   home.packages = with pkgs; [
     hasklig
-    discord
+    # Discord 1.0.171 dropped the module updater that found nixpkgs' modules
+    # (~/.config/discord/<version>/modules), so it can't start: "Cannot find
+    # module 'discord_desktop_core'". Its build_info.json has to point it at
+    # them instead, as nixpkgs#596428 does; checks' discord-modules says when
+    # nixpkgs does it by itself.
+    (if stdenv.hostPlatform.isLinux then
+      discord.override {
+        unwrappedDiscord = discord.unwrappedDiscord.overrideAttrs (old: {
+          nativeBuildInputs = old.nativeBuildInputs ++ [ jq ];
+          postInstall = (old.postInstall or "") + ''
+            for app in $out/opt/*/; do
+              jq --arg root "''${app}modules" '. + { disableUpdater: true, localModulesRoot: $root }' \
+                "$app/resources/build_info.json" > build_info.json
+              install -m444 build_info.json "$app/resources/build_info.json"
+            done
+          '';
+        });
+      }
+    else discord)
     # Obsidian keeps secrets (its own, and plugins') with Electron's
     # safeStorage. On Linux that guesses the keyring from the desktop, and
     # niri (and most others but GNOME/KDE) gets no keyring at all, so

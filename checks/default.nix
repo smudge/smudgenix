@@ -246,11 +246,22 @@ let
       secrets without its wrapper in nix/modules/apps.nix, then remove the
       wrapper and this check.'';
     pkgs.runCommand "obsidian-electron" { } "touch $out";
+  # A reminder: Discord's build_info.json patch (../nix/modules/apps.nix) is
+  # only needed until nixpkgs points Discord at its modules itself
+  # (nixpkgs#596428). This fails once it does, to say the patch can go.
+  discord-modules = let
+    inherit (nixpkgs) lib;
+  in
+    assert lib.assertMsg
+      (!lib.hasInfix "localModulesRoot" (home.pkgs.discord.unwrappedDiscord.drvAttrs.postInstall or "")) ''
+      discord-modules check: nixpkgs' Discord now sets localModulesRoot itself.
+      Remove the build_info.json override in nix/modules/apps.nix, and this check.'';
+    pkgs.runCommand "discord-modules" { } "touch $out";
 in
 {
   ${system} = {
     host = host.config.system.build.toplevel;
     home = home.activationPackage;
-    inherit ai plugins devshells nvidia nextdns output-scales window-widths obsidian-electron;
+    inherit ai plugins devshells nvidia nextdns output-scales window-widths obsidian-electron discord-modules;
   };
 }
