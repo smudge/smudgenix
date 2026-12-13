@@ -16,6 +16,8 @@
       protontricks.enable = lib.mkDefault true;
     };
     hardware.steam-hardware.enable = true;
+    # Xbox controllers, wired or via Microsoft's USB wireless adapter.
+    hardware.xone.enable = lib.mkDefault true;
 
     # `gamemoderun %command%` (in a game's launch options): higher priority
     # and the performance CPU governor while it runs.
